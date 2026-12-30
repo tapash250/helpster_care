@@ -1,16 +1,18 @@
-/// Reusable shared widgets for Helpster Care.
-///
-/// These components follow the design system tokens (AppSpacing, AppRadius,
-/// AppAnimation) and never use hardcoded values.
+/// Barrel export for all shared reusable widgets in Helpster Care v2.0.0.
 library;
 
+export 'app_shell.dart';
 export 'async_value_widget.dart';
+export 'confirm_dialog.dart';
+export 'data_card.dart';
 export 'empty_state.dart';
 export 'error_banner.dart';
-export 'loading_overlay.dart';
-export 'search_field.dart';
-export 'status_badge.dart';
-export 'confirm_dialog.dart';
-export 'section_header.dart';
-export 'data_card.dart';
 export 'filter_chips.dart';
+export 'glowing_theme_toggle.dart';
+export 'hospital_pavilion_banner.dart';
+export 'loading_overlay.dart';
+export 'permission_gate.dart';
+export 'search_field.dart';
+export 'section_header.dart';
+export 'status_badge.dart';
+export 'striped_capsule_chart.dart';

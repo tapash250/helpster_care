@@ -6,8 +6,8 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/services/providers.dart';
-import '../../core/services/auth_service.dart';
+import 'package:helpster_care/core/services/auth_service.dart';
+
 import '../datasources/remote/auth_datasource.dart';
 import '../repositories/auth_repository.dart';
 

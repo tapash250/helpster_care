@@ -2,131 +2,211 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:helpster_care/features/dashboard/screens/dashboard_screen.dart';
-import 'package:helpster_care/features/authentication/routes/auth_routes.dart';
-import 'package:helpster_care/features/hospitals/routes/hospital_routes.dart';
-import 'package:helpster_care/features/patients/routes/patient_routes.dart';
-import 'package:helpster_care/features/settings/screens/settings_screen.dart';
-import 'package:helpster_care/features/settings/screens/profile_screen.dart';
-import 'package:helpster_care/features/notifications/screens/notification_list_screen.dart';
-import 'package:helpster_care/features/approvals/screens/approval_list_screen.dart';
+import 'package:helpster_care/features/ai_copilot/screens/ai_copilot_screen.dart';
+import 'package:helpster_care/features/analytics/screens/analytics_screen.dart';
 import 'package:helpster_care/features/approvals/screens/approval_detail_screen.dart';
-import 'package:helpster_care/features/clinical/screens/treatment_list_screen.dart';
+import 'package:helpster_care/features/approvals/screens/approval_list_screen.dart';
+import 'package:helpster_care/features/audit/screens/audit_log_screen.dart';
+import 'package:helpster_care/features/authentication/routes/auth_routes.dart';
+import 'package:helpster_care/features/clinical/screens/followup_list_screen.dart';
+import 'package:helpster_care/features/clinical/screens/ot_schedule_screen.dart';
 import 'package:helpster_care/features/clinical/screens/treatment_detail_screen.dart';
 import 'package:helpster_care/features/clinical/screens/treatment_form_screen.dart';
-import 'package:helpster_care/features/clinical/screens/ot_schedule_screen.dart';
-import 'package:helpster_care/features/clinical/screens/followup_list_screen.dart';
+import 'package:helpster_care/features/clinical/screens/treatment_list_screen.dart';
+import 'package:helpster_care/features/dashboard/screens/dashboard_screen.dart';
+import 'package:helpster_care/features/doctors/screens/doctors_screen.dart';
+import 'package:helpster_care/features/document_studio/screens/document_studio_screen.dart';
+import 'package:helpster_care/features/documents/screens/medical_documents_vault_screen.dart';
+import 'package:helpster_care/features/hospitals/routes/hospital_routes.dart';
+import 'package:helpster_care/features/notifications/screens/notification_list_screen.dart';
+import 'package:helpster_care/features/patient_timeline/screens/patient_timeline_screen.dart';
+import 'package:helpster_care/features/patients/routes/patient_routes.dart';
+import 'package:helpster_care/features/payments/screens/payments_screen.dart';
+import 'package:helpster_care/features/reports/screens/reports_screen.dart';
+import 'package:helpster_care/features/settings/screens/profile_screen.dart';
+import 'package:helpster_care/features/settings/screens/settings_screen.dart';
+import 'package:helpster_care/features/staff_chat/screens/staff_chat_screen.dart';
+import 'package:helpster_care/shared/widgets/app_shell.dart';
 
-/// Provides the application's [GoRouter] instance.
-///
-/// Navigation uses Go Router exclusively (AGENTS.md §28). Route strings are
-/// declared as constants (§29) and authentication/permission redirects belong
-/// in router guards (§30) — never inside widgets.
-///
-/// Routes are composed from each feature's `routes/` folder.
+/// Centralized GoRouter route path constants for all 18 Helpster Care v2.0.0 modules.
+abstract final class AppRoutes {
+  static const String dashboard = '/';
+  static const String patients = '/patients';
+  static const String patientTimeline = '/patient-timeline';
+  static const String treatments = '/treatments';
+  static const String otSchedule = '/ot-schedule';
+  static const String followups = '/followups';
+  static const String hospitals = '/hospitals';
+  static const String doctors = '/doctors';
+  static const String approvals = '/approvals';
+  static const String documents = '/documents';
+  static const String documentStudio = '/document-studio';
+  static const String payments = '/payments';
+  static const String staffChat = '/staff-chat';
+  static const String aiCopilot = '/ai-copilot';
+  static const String notifications = '/notifications';
+  static const String reports = '/reports';
+  static const String analytics = '/analytics';
+  static const String audit = '/audit';
+  static const String settings = '/settings';
+}
+
+/// Navigator key for full-screen routes that cover the bottom navigation shell.
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
+  debugLabel: 'root',
+);
+
+final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(
+  debugLabel: 'shell',
+);
+
+/// Provides the unified 18-module [GoRouter] instance (AGENTS.md §4 & §8).
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: '/',
+    navigatorKey: rootNavigatorKey,
+    initialLocation: AppRoutes.dashboard,
     routes: <RouteBase>[
-      // === Dashboard (landing) ===
-      GoRoute(
-        path: '/',
-        name: 'dashboard',
-        builder: (context, state) => const DashboardScreen(),
-      ),
-
-      // === Authentication ===
+      // === Authentication (unwrapped full-screen flows) ===
       ...authRoutes,
 
-      // === Patient routes ===
-      ...patientGoRoutes,
-
-      // === Clinical / Treatment routes ===
-      GoRoute(
-        path: '/treatments',
-        name: 'treatment-list',
-        builder: (context, state) => const TreatmentListScreen(),
-        routes: [
+      // === Unified Adaptive Shell wrapping all 18 authenticated modules ===
+      ShellRoute(
+        navigatorKey: _shellNavigatorKey,
+        builder: (context, state, child) {
+          return HelpsterAppShell(currentPath: state.uri.path, child: child);
+        },
+        routes: <RouteBase>[
           GoRoute(
-            path: 'create',
-            name: 'treatment-create',
-            parentNavigatorKey: rootNavigatorKey,
+            path: AppRoutes.dashboard,
+            name: 'dashboard',
+            builder: (context, state) => const DashboardScreen(),
+          ),
+          ...patientGoRoutes,
+          GoRoute(
+            path: AppRoutes.patientTimeline,
+            name: 'patient-timeline',
+            builder: (context, state) => const PatientTimelineScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.treatments,
+            name: 'treatment-list',
+            builder: (context, state) => const TreatmentListScreen(),
+            routes: <RouteBase>[
+              GoRoute(
+                path: 'create',
+                name: 'treatment-create',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) {
+                  final patientId = state.uri.queryParameters['patientId'];
+                  return TreatmentFormScreen(patientId: patientId);
+                },
+              ),
+              GoRoute(
+                path: ':id',
+                name: 'treatment-detail',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return TreatmentDetailScreen(id: id);
+                },
+              ),
+            ],
+          ),
+          GoRoute(
+            path: AppRoutes.otSchedule,
+            name: 'ot-schedule',
+            builder: (context, state) => const OTScheduleScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.followups,
+            name: 'followup-list',
             builder: (context, state) {
               final patientId = state.uri.queryParameters['patientId'];
-              return TreatmentFormScreen(patientId: patientId);
+              return FollowupListScreen(patientId: patientId);
             },
           ),
+          ...hospitalFeatureRoutes,
           GoRoute(
-            path: ':id',
-            name: 'treatment-detail',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (context, state) {
-              final id = state.pathParameters['id']!;
-              return TreatmentDetailScreen(id: id);
-            },
+            path: AppRoutes.doctors,
+            name: 'doctors',
+            builder: (context, state) => const DoctorsScreen(),
           ),
-        ],
-      ),
-      GoRoute(
-        path: '/ot-schedule',
-        name: 'ot-schedule',
-        builder: (context, state) => const OTScheduleScreen(),
-      ),
-      GoRoute(
-        path: '/followups',
-        name: 'followup-list',
-        builder: (context, state) {
-          final patientId = state.uri.queryParameters['patientId'];
-          return FollowupListScreen(patientId: patientId);
-        },
-      ),
-
-      // === Hospital routes ===
-      ...hospitalFeatureRoutes,
-
-      // === Approval routes ===
-      GoRoute(
-        path: '/approvals',
-        name: 'approval-list',
-        builder: (context, state) => const ApprovalListScreen(),
-        routes: [
           GoRoute(
-            path: ':id',
-            name: 'approval-detail',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (context, state) {
-              final id = state.pathParameters['id']!;
-              return ApprovalDetailScreen(id: id);
-            },
+            path: AppRoutes.approvals,
+            name: 'approval-list',
+            builder: (context, state) => const ApprovalListScreen(),
+            routes: <RouteBase>[
+              GoRoute(
+                path: ':id',
+                name: 'approval-detail',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) {
+                  final id = state.pathParameters['id']!;
+                  return ApprovalDetailScreen(id: id);
+                },
+              ),
+            ],
           ),
-        ],
-      ),
-
-      // === Notification routes ===
-      GoRoute(
-        path: '/notifications',
-        name: 'notification-list',
-        builder: (context, state) => const NotificationListScreen(),
-      ),
-
-      // === Settings routes ===
-      GoRoute(
-        path: '/settings',
-        name: 'settings',
-        builder: (context, state) => const SettingsScreen(),
-        routes: [
           GoRoute(
-            path: 'profile',
-            name: 'settings-profile',
-            parentNavigatorKey: rootNavigatorKey,
-            builder: (context, state) => const ProfileScreen(),
+            path: AppRoutes.documents,
+            name: 'medical-documents',
+            builder: (context, state) => const MedicalDocumentsVaultScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.documentStudio,
+            name: 'document-studio',
+            builder: (context, state) => const DocumentStudioScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.payments,
+            name: 'payments',
+            builder: (context, state) => const PaymentsScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.staffChat,
+            name: 'staff-chat',
+            builder: (context, state) => const StaffChatScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.aiCopilot,
+            name: 'ai-copilot',
+            builder: (context, state) => const AiCopilotScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.notifications,
+            name: 'notification-list',
+            builder: (context, state) => const NotificationListScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.reports,
+            name: 'reports',
+            builder: (context, state) => const ReportsScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.analytics,
+            name: 'analytics',
+            builder: (context, state) => const AnalyticsScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.audit,
+            name: 'audit-log',
+            builder: (context, state) => const AuditLogScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.settings,
+            name: 'settings',
+            builder: (context, state) => const SettingsScreen(),
+            routes: <RouteBase>[
+              GoRoute(
+                path: 'profile',
+                name: 'settings-profile',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
           ),
         ],
       ),
     ],
   );
 });
-
-/// Navigator key for full-screen routes that cover the bottom nav.
-final GlobalKey<NavigatorState> rootNavigatorKey =
-    GlobalKey<NavigatorState>(debugLabel: 'root');

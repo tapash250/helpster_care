@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 
 import 'package:helpster_care/app/theme/spacing.dart';
@@ -66,18 +67,10 @@ class _DashboardContent extends StatelessWidget {
 
           // Quick actions row
           QuickActions(
-            onCreatePatient: () {
-              // TODO: Navigate to create patient
-            },
-            onViewHospitals: () {
-              // TODO: Navigate to hospital list
-            },
-            onViewApprovals: () {
-              // TODO: Navigate to approvals
-            },
-            onViewReports: () {
-              // TODO: Navigate to reports
-            },
+            onCreatePatient: () => context.go('/patients'),
+            onViewHospitals: () => context.go('/hospitals'),
+            onViewApprovals: () => context.go('/approvals'),
+            onViewReports: () => context.go('/reports'),
           ),
 
           const SizedBox(height: AppSpacing.sm),
@@ -112,9 +105,7 @@ class _DashboardContent extends StatelessWidget {
           SectionHeader(
             title: 'Recent Activity',
             actionLabel: 'View all',
-            onAction: () {
-              // TODO: Navigate to activity log
-            },
+            onAction: () => context.go('/patient-timeline'),
           ),
           RecentActivityList(activities: metrics.recentActivities),
 
@@ -258,9 +249,7 @@ class _DashboardContent extends StatelessWidget {
                   dataSource: data,
                   xValueMapper: (d, _) => d.label,
                   yValueMapper: (d, _) => d.value,
-                  dataLabelSettings: const DataLabelSettings(
-                    isVisible: true,
-                  ),
+                  dataLabelSettings: const DataLabelSettings(isVisible: true),
                   color: theme.colorScheme.primary,
                   borderRadius: BorderRadius.circular(4),
                 ),
