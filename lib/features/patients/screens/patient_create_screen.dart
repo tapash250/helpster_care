@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
-import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/features/patients/controllers/patient_form_controller.dart';
 import 'package:helpster_care/features/patients/controllers/patient_list_controller.dart';
 import 'package:helpster_care/features/patients/routes/patient_routes.dart';
@@ -129,7 +128,7 @@ class _PatientCreateScreenState extends ConsumerState<PatientCreateScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to create patient: $e'),
-            backgroundColor: theme.colorScheme.error,
+            backgroundColor: Theme.of(context).colorScheme.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -274,7 +273,7 @@ class _PersonalInfoStep extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           // Gender dropdown
           DropdownButtonFormField<String>(
-            value: state.gender,
+            initialValue: state.gender,
             decoration: const InputDecoration(
               labelText: 'Gender',
               border: OutlineInputBorder(),
@@ -290,7 +289,7 @@ class _PersonalInfoStep extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           // Blood group
           DropdownButtonFormField<String>(
-            value: state.bloodGroup,
+            initialValue: state.bloodGroup,
             decoration: const InputDecoration(
               labelText: 'Blood Group',
               border: OutlineInputBorder(),
@@ -402,7 +401,7 @@ class _ContactAddressStep extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: AppSpacing.md),
           DropdownButtonFormField<String>(
-            value: state.addressType,
+            initialValue: state.addressType,
             decoration: const InputDecoration(
               labelText: 'Address Type',
               border: OutlineInputBorder(),

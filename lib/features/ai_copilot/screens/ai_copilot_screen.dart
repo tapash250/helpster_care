@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -83,7 +83,7 @@ class _AiCopilotScreenState extends ConsumerState<AiCopilotScreen> {
                           'assets/images/brand_logo_icon.png',
                           width: 44,
                           height: 44,
-                          errorBuilder: (_, __, ___) => Icon(
+                          errorBuilder: (_, _, _) => Icon(
                             Icons.auto_awesome_rounded,
                             size: 36,
                             color: semantic.aiAccent,

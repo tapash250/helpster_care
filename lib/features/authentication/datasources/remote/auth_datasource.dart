@@ -7,7 +7,7 @@ library;
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/services/auth_service.dart';
+import 'package:helpster_care/core/services/auth_service.dart';
 
 /// Data source for authentication operations against Supabase Auth.
 class AuthRemoteDataSource {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/radius.dart';
 
@@ -77,7 +77,7 @@ class DataCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (trailing != null) trailing!,
+                  ?trailing,
                 ],
               ),
             if (children != null && children!.isNotEmpty) ...[

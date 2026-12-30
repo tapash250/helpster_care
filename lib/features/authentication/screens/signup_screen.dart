@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/spacing.dart';
 import '../../../app/theme/radius.dart';
 import '../../dashboard/routes/dashboard_routes.dart';
-import '../providers/auth_providers.dart';
 import '../controllers/auth_controller.dart';
 import '../states/auth_ui_state.dart';
 import '../validators/auth_validators.dart' show validateEmail, validatePassword, validateFullName;
@@ -68,11 +67,20 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Center(
+                  child: Image.asset(
+                    'assets/images/brand_logo_icon.png',
+                    height: 68,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
                 Text(
                   'Join Helpster Care',
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
+                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
@@ -80,6 +88,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
+                  textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.xxl),
 
@@ -197,7 +206,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text("Already have an account? ",
+                    Text('Already have an account? ',
                         style: theme.textTheme.bodyMedium),
                     TextButton(
                       onPressed: authState.maybeWhen(

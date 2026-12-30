@@ -5,7 +5,7 @@ part 'activity.g.dart';
 
 /// Activity timeline entry.
 @freezed
-class ActivityTimeline with _$ActivityTimeline {
+abstract class ActivityTimeline with _$ActivityTimeline {
   const factory ActivityTimeline({
     required String id,
     String? patientId,
@@ -23,7 +23,7 @@ class ActivityTimeline with _$ActivityTimeline {
 
 /// Audit log entry.
 @freezed
-class AuditLog with _$AuditLog {
+abstract class AuditLog with _$AuditLog {
   const factory AuditLog({
     required String id,
     String? userId,

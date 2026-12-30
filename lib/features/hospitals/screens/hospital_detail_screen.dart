@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/radius.dart';
-import 'package:helpster_care/shared/widgets/section_header.dart';
 import 'package:helpster_care/shared/widgets/error_banner.dart';
 import 'package:helpster_care/shared/widgets/status_badge.dart';
 import 'package:helpster_care/features/hospitals/states/hospital_state.dart';
@@ -287,7 +286,7 @@ class _OverviewTab extends StatelessWidget {
                       value: state.totalBeds > 0
                           ? state.occupiedBeds / state.totalBeds
                           : 0,
-                      backgroundColor: Colors.green.withOpacity(0.15),
+                      backgroundColor: Colors.green.withValues(alpha: 0.15),
                       color: Colors.red,
                       minHeight: 8,
                     ),

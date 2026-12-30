@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:helpster_care/features/hospitals/repositories/hospital_repository.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:helpster_care/features/hospitals/controllers/hospital_controller.dart';
+import 'package:helpster_care/features/hospitals/repositories/hospital_repository.dart';
+import 'package:helpster_care/features/hospitals/states/hospital_state.dart';
 
 /// Provider for the hospital repository.
 final hospitalRepositoryProvider = Provider<HospitalRepository>((ref) {

@@ -6,7 +6,6 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helpster_care/shared/models/patient.dart';
-import 'package:helpster_care/features/patients/models/patient_filter.dart';
 import 'package:helpster_care/features/patients/repositories/patient_repository.dart';
 import 'package:helpster_care/features/patients/states/patient_list_state.dart';
 

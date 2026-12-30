@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/radius.dart';
 
@@ -66,7 +66,7 @@ class MetricCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.sm),
                         decoration: BoxDecoration(
-                          color: accentColor.withOpacity(0.12),
+                          color: accentColor.withValues(alpha: 0.12),
                           borderRadius:
                               BorderRadius.circular(AppRadius.sm),
                         ),

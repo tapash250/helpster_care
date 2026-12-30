@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:helpster_care/app/theme/radius.dart';
@@ -206,7 +206,7 @@ class _StaffChatScreenState extends ConsumerState<StaffChatScreen> {
                 ? ListView.separated(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     itemCount: staff.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const SizedBox(height: AppSpacing.xs),
                     itemBuilder: (context, idx) {
                       final member = staff[idx];
@@ -230,7 +230,7 @@ class _StaffChatScreenState extends ConsumerState<StaffChatScreen> {
                 : ListView.separated(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     itemCount: filteredThreads.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const SizedBox(height: AppSpacing.xs),
                     itemBuilder: (context, idx) {
                       final thr = filteredThreads[idx];

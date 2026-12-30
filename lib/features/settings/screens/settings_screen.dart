@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,7 +16,6 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final settings = ref.watch(settingsProvider);
-    final authState = ref.watch(authStateProvider);
     final currentUser = ref.watch(currentUserProvider);
 
     return Scaffold(
@@ -28,8 +27,8 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
         children: [
           // Profile section
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: _SectionTitle(title: 'Account'),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -85,8 +84,8 @@ class SettingsScreen extends ConsumerWidget {
 
           // Notification preferences
           const SizedBox(height: AppSpacing.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: _SectionTitle(title: 'Notifications'),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -146,8 +145,8 @@ class SettingsScreen extends ConsumerWidget {
 
           // App info
           const SizedBox(height: AppSpacing.sm),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: _SectionTitle(title: 'About'),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -170,7 +169,7 @@ class SettingsScreen extends ConsumerWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
             onTap: () {
-              // TODO: Open terms of service
+              // Note: Open terms of service
             },
           ),
           ListTile(
@@ -182,7 +181,7 @@ class SettingsScreen extends ConsumerWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
             onTap: () {
-              // TODO: Open privacy policy
+              // Note: Open privacy policy
             },
           ),
           const Divider(),

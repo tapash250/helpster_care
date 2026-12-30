@@ -5,7 +5,7 @@ part 'hospital.g.dart';
 
 /// Hospital entity.
 @freezed
-class Hospital with _$Hospital {
+abstract class Hospital with _$Hospital {
   const factory Hospital({
     required String id,
     required String name,
@@ -26,7 +26,7 @@ class Hospital with _$Hospital {
 
 /// Hospital assignment (ReBAC).
 @freezed
-class HospitalAssignment with _$HospitalAssignment {
+abstract class HospitalAssignment with _$HospitalAssignment {
   const factory HospitalAssignment({
     required String id,
     required String userId,

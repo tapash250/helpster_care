@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:helpster_care/app/theme/spacing.dart';
@@ -115,7 +115,7 @@ class _FollowupListScreenState extends ConsumerState<FollowupListScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: overdueCount > 0
-                      ? Colors.red.withOpacity(0.08)
+                      ? Colors.red.withValues(alpha: 0.08)
                       : theme.colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
@@ -199,7 +199,6 @@ class _FollowupListScreenState extends ConsumerState<FollowupListScreen> {
                         itemCount: filtered.length,
                         itemBuilder: (context, index) {
                           final f = filtered[index];
-                          final isOverdue = _isOverdue(f);
                           final followupDate =
                               f['followup_date'] as String?;
 
@@ -207,7 +206,7 @@ class _FollowupListScreenState extends ConsumerState<FollowupListScreen> {
                             opacity: f['status'] == 'COMPLETED' ? 0.6 : 1.0,
                             child: FollowupCard(
                               patientName:
-                                  f['patients']?['full_name'] as String? ??
+                                  (f['patients'] as Map<String, dynamic>?)?['full_name'] as String? ??
                                       f['patient_id'] as String? ??
                                       'Unknown',
                               followupDate: followupDate != null
@@ -250,7 +249,7 @@ class _FollowupListScreenState extends ConsumerState<FollowupListScreen> {
     final status = followup['status'] as String? ?? '';
     final outcome = followup['outcome'] as String?;
 
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
@@ -272,7 +271,7 @@ class _FollowupListScreenState extends ConsumerState<FollowupListScreen> {
                     color: Theme.of(context)
                         .colorScheme
                         .onSurfaceVariant
-                        .withOpacity(0.3),
+                        .withValues(alpha: 0.3),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),

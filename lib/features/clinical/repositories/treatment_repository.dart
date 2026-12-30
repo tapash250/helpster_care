@@ -16,8 +16,7 @@ class TreatmentRepository {
   }) async {
     var query = _client
         .from('treatments')
-        .select('*, patients!inner(full_name, patient_id), hospitals!left(name)')
-        .order('created_at', ascending: false);
+        .select('*, patients!inner(full_name, patient_id), hospitals!left(name)');
 
     if (filter != null) {
       if (filter.searchQuery.isNotEmpty) {
@@ -30,15 +29,15 @@ class TreatmentRepository {
         query = query.inFilter('status', filter.status);
       }
       if (filter.treatmentType != null) {
-        query = query.eq('treatment_type', filter.treatmentType);
+        query = query.eq('treatment_type', filter.treatmentType!);
       }
       if (filter.patientId != null) {
-        query = query.eq('patient_id', filter.patientId);
+        query = query.eq('patient_id', filter.patientId!);
       }
     }
 
-    final response = await query;
-    return response as List<Map<String, dynamic>>;
+    final response = await query.order('created_at', ascending: false);
+    return response;
   }
 
   /// Get a single treatment with all relations.
@@ -53,7 +52,7 @@ class TreatmentRepository {
         .eq('id', id)
         .single()
         .maybeSingle();
-    return response as Map<String, dynamic>?;
+    return response;
   }
 
   /// Create a new treatment.
@@ -61,7 +60,7 @@ class TreatmentRepository {
       Map<String, dynamic> data) async {
     final response =
         await _client.from('treatments').insert(data).select().single();
-    return response as Map<String, dynamic>;
+    return response;
   }
 
   /// Update an existing treatment.
@@ -73,7 +72,7 @@ class TreatmentRepository {
         .eq('id', id)
         .select()
         .single();
-    return response as Map<String, dynamic>;
+    return response;
   }
 
   // ---- Conservative Treatment ----
@@ -86,7 +85,7 @@ class TreatmentRepository {
         .insert(data)
         .select()
         .single();
-    return response as Map<String, dynamic>;
+    return response;
   }
 
   // ---- Surgical Treatment ----
@@ -99,7 +98,7 @@ class TreatmentRepository {
         .insert(data)
         .select()
         .single();
-    return response as Map<String, dynamic>;
+    return response;
   }
 
   // ---- OT Schedules ----
@@ -114,8 +113,7 @@ class TreatmentRepository {
         .from('ot_schedules')
         .select(
             '*, patients(full_name, patient_id), operating_theatres!left(theatre_room)')
-        .gte('scheduled_end', now)
-        .order('scheduled_start', ascending: true);
+        .gte('scheduled_end', now);
 
     if (hospitalId != null) {
       query = query.eq('operating_theatres.hospital_id', hospitalId);
@@ -124,8 +122,8 @@ class TreatmentRepository {
       query = query.eq('status', status);
     }
 
-    final response = await query;
-    return response as List<Map<String, dynamic>>;
+    final response = await query.order('scheduled_start', ascending: true);
+    return response;
   }
 
   /// Create an OT schedule.
@@ -133,7 +131,7 @@ class TreatmentRepository {
       Map<String, dynamic> data) async {
     final response =
         await _client.from('ot_schedules').insert(data).select().single();
-    return response as Map<String, dynamic>;
+    return response;
   }
 
   /// Update OT schedule status (confirm, cancel, complete).
@@ -158,7 +156,7 @@ class TreatmentRepository {
         .select('*, hospitals!left(name)')
         .eq('patient_id', patientId)
         .order('followup_date', ascending: true);
-    return response as List<Map<String, dynamic>>;
+    return response;
   }
 
   /// Create a follow-up.
@@ -166,7 +164,7 @@ class TreatmentRepository {
       Map<String, dynamic> data) async {
     final response =
         await _client.from('followups').insert(data).select().single();
-    return response as Map<String, dynamic>;
+    return response;
   }
 
   /// Mark follow-up as completed.
@@ -189,7 +187,7 @@ class TreatmentRepository {
         .select('*')
         .eq('patient_id', patientId)
         .order('diagnosed_at', ascending: false);
-    return response as List<Map<String, dynamic>>;
+    return response;
   }
 
   /// Add a diagnosis.
@@ -197,7 +195,7 @@ class TreatmentRepository {
       Map<String, dynamic> data) async {
     final response =
         await _client.from('diagnoses').insert(data).select().single();
-    return response as Map<String, dynamic>;
+    return response;
   }
 
   // ---- Prescriptions ----
@@ -211,7 +209,7 @@ class TreatmentRepository {
         .eq('patient_id', patientId)
         .eq('is_active', true)
         .order('prescribed_at', ascending: false);
-    return response as List<Map<String, dynamic>>;
+    return response;
   }
 
   /// Add a prescription.
@@ -219,6 +217,6 @@ class TreatmentRepository {
       Map<String, dynamic> data) async {
     final response =
         await _client.from('prescriptions').insert(data).select().single();
-    return response as Map<String, dynamic>;
+    return response;
   }
 }

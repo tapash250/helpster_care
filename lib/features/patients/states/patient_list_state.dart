@@ -1,5 +1,4 @@
 import 'package:helpster_care/features/patients/models/patient_filter.dart';
-import 'package:helpster_care/shared/models/patient.dart';
 
 /// Configuration state for the patient list screen.
 ///

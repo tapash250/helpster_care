@@ -38,7 +38,7 @@ class SupabaseService {
   }) async {
     await Supabase.initialize(
       url: supabaseUrl,
-      anonKey: supabaseAnonKey,
+      publishableKey: supabaseAnonKey,
     );
     _client = Supabase.instance.client;
   }

@@ -5,7 +5,7 @@ part 'patient.g.dart';
 
 /// Canonical patient record.
 @freezed
-class Patient with _$Patient {
+abstract class Patient with _$Patient {
   const factory Patient({
     required String id,
     required String patientId,
@@ -35,7 +35,7 @@ class Patient with _$Patient {
 
 /// Patient contact information.
 @freezed
-class PatientContact with _$PatientContact {
+abstract class PatientContact with _$PatientContact {
   const factory PatientContact({
     required String id,
     required String patientId,
@@ -50,7 +50,7 @@ class PatientContact with _$PatientContact {
 
 /// Patient address.
 @freezed
-class PatientAddress with _$PatientAddress {
+abstract class PatientAddress with _$PatientAddress {
   const factory PatientAddress({
     required String id,
     required String patientId,
@@ -71,7 +71,7 @@ class PatientAddress with _$PatientAddress {
 
 /// Patient guardian.
 @freezed
-class PatientGuardian with _$PatientGuardian {
+abstract class PatientGuardian with _$PatientGuardian {
   const factory PatientGuardian({
     required String id,
     required String patientId,
@@ -89,7 +89,7 @@ class PatientGuardian with _$PatientGuardian {
 
 /// Patient assignment (ReBAC).
 @freezed
-class PatientAssignment with _$PatientAssignment {
+abstract class PatientAssignment with _$PatientAssignment {
   const factory PatientAssignment({
     required String id,
     required String patientId,
@@ -108,7 +108,7 @@ class PatientAssignment with _$PatientAssignment {
 
 /// Patient status history entry.
 @freezed
-class PatientStatusHistory with _$PatientStatusHistory {
+abstract class PatientStatusHistory with _$PatientStatusHistory {
   const factory PatientStatusHistory({
     required String id,
     required String patientId,
@@ -125,7 +125,7 @@ class PatientStatusHistory with _$PatientStatusHistory {
 
 /// Patient note.
 @freezed
-class PatientNote with _$PatientNote {
+abstract class PatientNote with _$PatientNote {
   const factory PatientNote({
     required String id,
     required String patientId,

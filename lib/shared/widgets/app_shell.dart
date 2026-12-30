@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -161,7 +161,8 @@ class HelpsterAppShell extends ConsumerWidget {
               'assets/images/brand_wordmark.png',
               height: 26,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Text('Helpster Care'),
+              semanticLabel: 'Helpster Care',
+              errorBuilder: (_, _, _) => const Text('Helpster Care'),
             ),
             if (isWide) ...[
               const SizedBox(width: AppSpacing.lg),
@@ -355,7 +356,7 @@ class _ModuleDrawer extends StatelessWidget {
                       'assets/images/brand_logo_icon.png',
                       width: 40,
                       height: 40,
-                      errorBuilder: (_, __, ___) =>
+                      errorBuilder: (_, _, _) =>
                           const Icon(Icons.health_and_safety_rounded, size: 36),
                     ),
                   ),
@@ -473,7 +474,7 @@ class _SymmetricalAiBottomBar extends StatelessWidget {
                               child: Image.asset(
                                 'assets/images/brand_logo_icon.png',
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => Icon(
+                                errorBuilder: (_, _, _) => Icon(
                                   Icons.auto_awesome_rounded,
                                   color: semantic.aiAccent,
                                 ),

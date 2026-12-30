@@ -1,9 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:helpster_care/app/theme/spacing.dart';
-import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/shared/widgets/widgets.dart';
 import 'package:helpster_care/features/approvals/providers/approval_providers.dart';
 import 'package:helpster_care/features/approvals/widgets/approval_timeline.dart';
@@ -212,7 +210,7 @@ class _ApprovalDetailScreenState extends ConsumerState<ApprovalDetailScreen> {
           ),
           if (_actionInProgress)
             Container(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               child: const Center(child: CircularProgressIndicator()),
             ),
         ],
@@ -236,7 +234,6 @@ class _ApprovalDetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final patient = approval['patients'] as Map<String, dynamic>?;
     final currentState =
         approval['current_state'] as String? ?? 'DRAFT';
@@ -365,7 +362,7 @@ class _ApprovalDetailContent extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
 
           // History timeline
-          SectionHeader(title: 'Approval History'),
+          const SectionHeader(title: 'Approval History'),
           const SizedBox(height: AppSpacing.sm),
           ApprovalTimeline(
             history: history.cast<Map<String, dynamic>>(),

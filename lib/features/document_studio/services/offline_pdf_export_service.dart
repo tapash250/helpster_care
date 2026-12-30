@@ -38,7 +38,7 @@ class OfflineDocumentExportService {
                     children: [
                       pw.Text(
                         tenantName,
-                        style: pw.TextStyle(
+                        style: const pw.TextStyle(
                           fontSize: 18,
                           fontWeight: pw.FontWeight.bold,
                         ),
@@ -50,7 +50,7 @@ class OfflineDocumentExportService {
                       pw.SizedBox(height: 6),
                       pw.Text(
                         'INVOICE ${invoice.invoiceNumber} (${invoice.templateStyle.toUpperCase()})',
-                        style: pw.TextStyle(
+                        style: const pw.TextStyle(
                           fontSize: 12,
                           fontWeight: pw.FontWeight.bold,
                         ),
@@ -78,7 +78,7 @@ class OfflineDocumentExportService {
               pw.Divider(height: 20),
               pw.Text(
                 'Bill To: ${invoice.clientName}',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                style: const pw.TextStyle(fontWeight: pw.FontWeight.bold),
               ),
               pw.Text(invoice.clientAddress),
               pw.Text(
@@ -120,7 +120,7 @@ class OfflineDocumentExportService {
                     ),
                     pw.Text(
                       'Total: BDT ${invoice.totalAmount.toStringAsFixed(2)}',
-                      style: pw.TextStyle(
+                      style: const pw.TextStyle(
                         fontSize: 13,
                         fontWeight: pw.FontWeight.bold,
                       ),
@@ -170,7 +170,7 @@ class OfflineDocumentExportService {
                     children: [
                       pw.Text(
                         hospitalName,
-                        style: pw.TextStyle(
+                        style: const pw.TextStyle(
                           fontSize: 16,
                           fontWeight: pw.FontWeight.bold,
                         ),
@@ -192,19 +192,19 @@ class OfflineDocumentExportService {
               pw.Divider(height: 16),
               pw.Text(
                 'Patient: ${prescription.patientName} (Age ${prescription.patientAge})',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                style: const pw.TextStyle(fontWeight: pw.FontWeight.bold),
               ),
               pw.Text('Probable Diagnosis: ${prescription.probableDiagnosis}'),
               pw.SizedBox(height: 10),
               pw.Text(
-                'Rx — Treatment Plan (Generic Nomenclature — Bangladesh STG):',
-                style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                'Rx - Treatment Plan (Generic Nomenclature - Bangladesh STG):',
+                style: const pw.TextStyle(fontWeight: pw.FontWeight.bold),
               ),
               ...prescription.treatmentPlan.map(
                 (m) => pw.Padding(
                   padding: const pw.EdgeInsets.only(top: 4),
                   child: pw.Text(
-                    '• ${m.genericName} ${m.dose} (${m.route}) — ${m.frequency} x ${m.duration} [${m.instructions}]',
+                    '* ${m.genericName} ${m.dose} (${m.route}) - ${m.frequency} x ${m.duration} [${m.instructions}]',
                   ),
                 ),
               ),
@@ -240,6 +240,6 @@ class OfflineDocumentExportService {
     );
     archive.addFile(ArchiveFile('manifest.json', manifest.length, manifest));
     final encoded = ZipEncoder().encode(archive);
-    return Uint8List.fromList(encoded ?? <int>[]);
+    return Uint8List.fromList(encoded);
   }
 }

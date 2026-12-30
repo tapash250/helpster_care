@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/spacing.dart';
 import '../../../app/theme/radius.dart';
-import '../providers/auth_providers.dart';
 import '../controllers/auth_controller.dart';
 import '../states/auth_ui_state.dart';
 import '../validators/auth_validators.dart' show validateEmail;
@@ -154,7 +153,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text("Remember your password? ",
+                    Text('Remember your password? ',
                         style: theme.textTheme.bodyMedium),
                     TextButton(
                       onPressed: () => context.go('/login'),

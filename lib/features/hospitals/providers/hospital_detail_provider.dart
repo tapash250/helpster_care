@@ -2,6 +2,6 @@
 library;
 
 export 'package:helpster_care/features/hospitals/controllers/hospital_controller.dart'
-    show HospitalDetailController, HospitalDetailState;
+    show HospitalDetailController;
 export 'package:helpster_care/features/hospitals/providers/hospital_list_provider.dart'
     show hospitalDetailControllerProvider;

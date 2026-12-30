@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:helpster_care/features/hospitals/screens/hospital_list_screen.dart';
 import 'package:helpster_care/features/hospitals/screens/hospital_detail_screen.dart';

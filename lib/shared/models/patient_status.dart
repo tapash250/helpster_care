@@ -5,7 +5,7 @@ part 'patient_status.g.dart';
 
 /// Patient status lookup.
 @freezed
-class PatientStatus with _$PatientStatus {
+abstract class PatientStatus with _$PatientStatus {
   const factory PatientStatus({
     required String code,
     required String label,

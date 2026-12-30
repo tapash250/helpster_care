@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 
@@ -68,10 +68,10 @@ class StatusBadge extends StatelessWidget {
         vertical: small ? 2 : AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: effectiveColor.withOpacity(0.12),
+        color: effectiveColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(
-          color: effectiveColor.withOpacity(0.3),
+          color: effectiveColor.withValues(alpha: 0.3),
           width: 1,
         ),
       ),

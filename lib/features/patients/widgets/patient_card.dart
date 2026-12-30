@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
@@ -44,7 +44,7 @@ class PatientCard extends StatelessWidget {
                           width: 48,
                           height: 48,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) =>
+                          errorBuilder: (_, _, _) =>
                               _defaultAvatar(theme),
                         ),
                       )

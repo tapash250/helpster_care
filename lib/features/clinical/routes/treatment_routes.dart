@@ -1,6 +1,3 @@
-import 'package:flutter/material.dart';
-import '../../../app/theme/spacing.dart';
-import '../../../shared/widgets/widgets.dart';
 
 /// Route constants for the clinical feature.
 class ClinicalRoutes {

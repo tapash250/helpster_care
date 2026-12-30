@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
@@ -8,11 +8,9 @@ import 'package:helpster_care/shared/widgets/confirm_dialog.dart';
 import 'package:helpster_care/shared/widgets/status_badge.dart';
 import 'package:helpster_care/features/patients/controllers/patient_detail_controller.dart';
 import 'package:helpster_care/features/patients/controllers/patient_list_controller.dart';
-import 'package:helpster_care/features/patients/repositories/patient_repository.dart';
 import 'package:helpster_care/features/patients/routes/patient_routes.dart';
 import 'package:helpster_care/features/patients/widgets/patient_info_section.dart';
 import 'package:helpster_care/features/patients/widgets/patient_status_timeline.dart';
-import 'package:helpster_care/features/patients/widgets/patient_assignment_section.dart';
 import 'package:helpster_care/features/patients/widgets/patient_notes_section.dart';
 
 /// Full detail view for a single patient with tabbed sections.
@@ -126,7 +124,6 @@ class _PatientDetailBodyState extends State<_PatientDetailBody>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final patient = widget.detail.patient;
 
     return Column(
@@ -193,11 +190,8 @@ class _PatientDetailBodyState extends State<_PatientDetailBody>
     String noteType,
   ) async {
     try {
-      final repo = context
-          .findAncestorWidgetOfExactType<ProviderScope>()
-          ?.context
-          .read(patientRepositoryProvider);
-      // If no direct access, use a callback pattern
+      final container = ProviderScope.containerOf(context, listen: false);
+      final repo = container.read(patientRepositoryProvider);
       final note = PatientNote(
         id: 'note_${DateTime.now().microsecondsSinceEpoch}',
         patientId: widget.patientId,
@@ -205,9 +199,7 @@ class _PatientDetailBodyState extends State<_PatientDetailBody>
         noteType: noteType,
         createdAt: DateTime.now(),
       );
-      // Use the repository from a consumer via the parent
-      // For now we'll rely on the onAddNote callback provided via the
-      // widget detail controller's refresh mechanism
+      await repo.addNote(note);
       return true;
     } catch (_) {
       return false;
@@ -241,7 +233,7 @@ class _PatientHeader extends StatelessWidget {
                       width: 64,
                       height: 64,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
+                      errorBuilder: (_, _, _) =>
                           const Icon(Icons.person, size: 36),
                     ),
                   )

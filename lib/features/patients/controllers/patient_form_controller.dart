@@ -4,7 +4,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:helpster_care/features/patients/repositories/patient_repository.dart';
+import 'package:helpster_care/features/patients/providers/patient_list_provider.dart';
 import 'package:helpster_care/features/patients/states/patient_form_state.dart';
 import 'package:helpster_care/features/patients/validators/patient_validators.dart';
 import 'package:helpster_care/shared/models/patient.dart';
@@ -97,8 +97,14 @@ class PatientFormController extends Notifier<PatientFormState> {
     state = state.copyWith(isEmergency: value);
   }
 
-  void setAddressType(String value) {
+  void setAddressType(String? value) {
+    if (value == null) return;
     state = state.copyWith(addressType: value);
+  }
+
+  void setCountry(String? value) {
+    if (value == null) return;
+    state = state.copyWith(country: value);
   }
 
   void setDivision(String? value) {
@@ -167,7 +173,8 @@ class PatientFormController extends Notifier<PatientFormState> {
     state = state.copyWith(guardianIsMinor: value);
   }
 
-  void setStatus(String value) {
+  void setStatus(String? value) {
+    if (value == null) return;
     state = state.copyWith(status: value);
   }
 

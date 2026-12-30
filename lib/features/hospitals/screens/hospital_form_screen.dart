@@ -1,15 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:helpster_care/app/theme/spacing.dart';
-import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/shared/models/hospital.dart';
 import 'package:helpster_care/shared/widgets/loading_overlay.dart';
 import 'package:helpster_care/shared/widgets/error_banner.dart';
 import 'package:helpster_care/features/hospitals/validators/hospital_validators.dart';
 import 'package:helpster_care/features/hospitals/providers/hospital_list_provider.dart';
-import 'package:helpster_care/features/hospitals/controllers/hospital_controller.dart';
 import 'package:helpster_care/features/hospitals/routes/hospital_routes.dart';
 
 /// Screen for creating or editing a hospital.
@@ -135,7 +133,6 @@ class _HospitalFormScreenState extends ConsumerState<HospitalFormScreen> {
   @override
   Widget build(BuildContext context) {
     final formState = ref.watch(hospitalFormControllerProvider);
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -295,8 +292,8 @@ class _HospitalFormScreenState extends ConsumerState<HospitalFormScreen> {
           ),
 
           // Loading overlay
-          if (formState.isSubmitting)
-            const LoadingOverlay(message: 'Saving...'),
+          if (_isLoading || formState.isSubmitting)
+            LoadingOverlay(message: _isLoading ? 'Loading...' : 'Saving...'),
         ],
       ),
     );

@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/shared/models/models.dart';
-import 'package:helpster_care/shared/widgets/section_header.dart';
 
 /// Displays patient notes and provides an input to add new notes.
 class PatientNotesSection extends ConsumerStatefulWidget {

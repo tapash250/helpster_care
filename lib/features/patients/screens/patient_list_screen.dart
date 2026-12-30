@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:helpster_care/app/theme/animations.dart';
-import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/shared/models/patient.dart';
 import 'package:helpster_care/shared/widgets/async_value_widget.dart';
@@ -33,7 +32,6 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final patientsAsync = ref.watch(patientListControllerProvider);
     final config = ref.watch(patientListConfigProvider);
 
@@ -113,7 +111,7 @@ class _PatientListScreenState extends ConsumerState<PatientListScreen> {
                 data: (patients) {
                   if (patients.isEmpty) {
                     if (config.filter.hasActiveFilter) {
-                      return EmptyState(
+                      return const EmptyState(
                         title: 'No matching patients',
                         subtitle:
                             'Try adjusting your search or filter criteria.',

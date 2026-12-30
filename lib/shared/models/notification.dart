@@ -5,7 +5,7 @@ part 'notification.g.dart';
 
 /// Notification entity.
 @freezed
-class AppNotification with _$AppNotification {
+abstract class AppNotification with _$AppNotification {
   const factory AppNotification({
     required String id,
     required String recipientId,

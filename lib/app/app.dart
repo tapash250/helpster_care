@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:helpster_care/core/services/tenant_context_provider.dart';
 
@@ -26,11 +27,13 @@ class HelpsterCareApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: appCtx.themeMode,
       locale: appCtx.locale,
-      supportedLocales: const <Locale>[Locale('en'), Locale('bn')],
+      supportedLocales: const <Locale>[
+        Locale('en'),
+        Locale('bn'),
+      ],
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
     );

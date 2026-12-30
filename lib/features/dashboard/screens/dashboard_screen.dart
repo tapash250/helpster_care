@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
@@ -8,7 +8,6 @@ import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/shared/widgets/widgets.dart';
 import 'package:helpster_care/features/dashboard/models/dashboard_metrics.dart';
 import 'package:helpster_care/features/dashboard/controllers/dashboard_controller.dart';
-import 'package:helpster_care/features/dashboard/widgets/metric_card.dart';
 import 'package:helpster_care/features/dashboard/widgets/metrics_grid.dart';
 import 'package:helpster_care/features/dashboard/widgets/recent_activity_list.dart';
 import 'package:helpster_care/features/dashboard/widgets/quick_actions.dart';
@@ -97,7 +96,7 @@ class _DashboardContent extends StatelessWidget {
             _buildChartsSection(context, theme),
 
           if (metrics.surgeriesByDay.isNotEmpty) ...[
-            SectionHeader(title: 'Surgeries (Last 7 Days)'),
+            const SectionHeader(title: 'Surgeries (Last 7 Days)'),
             _buildSurgeriesChart(context, theme),
           ],
 
@@ -121,7 +120,7 @@ class _DashboardContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionHeader(title: 'Analytics'),
+          const SectionHeader(title: 'Analytics'),
           const SizedBox(height: AppSpacing.sm),
           SizedBox(
             height: 220,
@@ -182,7 +181,7 @@ class _DashboardContent extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             Expanded(
               child: SfCircularChart(
-                series: <CircularSeries>[
+                series: <CircularSeries<_ChartData, String>>[
                   PieSeries<_ChartData, String>(
                     dataSource: data,
                     xValueMapper: (d, _) => d.label,
@@ -233,18 +232,14 @@ class _DashboardContent extends StatelessWidget {
             child: SfCartesianChart(
               primaryXAxis: CategoryAxis(
                 labelRotation: -45,
-                axisLabelSettings: AxisLabelSettings(
-                  style: theme.textTheme.labelSmall!,
-                ),
+                labelStyle: theme.textTheme.labelSmall,
               ),
               primaryYAxis: NumericAxis(
                 minimum: 0,
-                axisLabelSettings: AxisLabelSettings(
-                  style: theme.textTheme.labelSmall!,
-                ),
+                labelStyle: theme.textTheme.labelSmall,
               ),
               tooltipBehavior: TooltipBehavior(enable: true),
-              series: <CartesianSeries>[
+              series: <CartesianSeries<_ChartData, String>>[
                 ColumnSeries<_ChartData, String>(
                   dataSource: data,
                   xValueMapper: (d, _) => d.label,

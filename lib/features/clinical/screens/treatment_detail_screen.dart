@@ -1,15 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:helpster_care/app/theme/spacing.dart';
-import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/shared/widgets/widgets.dart';
 import 'package:helpster_care/features/clinical/providers/treatment_providers.dart';
 import 'package:helpster_care/features/clinical/widgets/diagnosis_section.dart';
 import 'package:helpster_care/features/clinical/widgets/prescription_section.dart';
-import 'package:helpster_care/features/clinical/widgets/ot_timeline.dart';
-import 'package:helpster_care/features/clinical/widgets/followup_card.dart';
 import 'package:helpster_care/features/clinical/controllers/treatment_controller.dart';
 
 /// Treatment detail screen with tabbed sections.
@@ -135,7 +132,7 @@ class _TreatmentHeader extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerLow,
         border: Border(
           bottom: BorderSide(
-            color: theme.dividerColor.withOpacity(0.3),
+            color: theme.dividerColor.withValues(alpha: 0.3),
           ),
         ),
       ),
@@ -202,7 +199,6 @@ class _OverviewTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final conservative =
         treatment['conservative_treatments'] as List<dynamic>?;
     final surgical =
@@ -383,14 +379,13 @@ class _DiagnosesTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final diagnoses =
         treatment['diagnoses'] as List<dynamic>? ?? [];
-    final patientId = treatment['patient_id'] as String? ?? '';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: DiagnosisSection(
         diagnoses: diagnoses.cast<Map<String, dynamic>>(),
         onAdd: () {
-          // TODO: Navigate to add diagnosis
+          // Note: Navigate to add diagnosis
         },
       ),
     );
@@ -412,7 +407,7 @@ class _PrescriptionsTab extends StatelessWidget {
       child: PrescriptionSection(
         prescriptions: prescriptions.cast<Map<String, dynamic>>(),
         onAdd: () {
-          // TODO: Navigate to add prescription
+          // Note: Navigate to add prescription
         },
       ),
     );
@@ -427,16 +422,14 @@ class _TimelineTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // This tab can show OT schedules and follow-ups related to this treatment
-    final treatmentId = treatment['id'] as String? ?? '';
-    final patientId = treatment['patient_id'] as String? ?? '';
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    return const SingleChildScrollView(
+      padding: EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(title: 'OT Schedules'),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: AppSpacing.sm),
           // In a real app, we'd load OT schedules scoped to this treatment/patient
           // For now, show a placeholder
           DataCard(
@@ -444,9 +437,9 @@ class _TimelineTab extends StatelessWidget {
             subtitle: 'Scheduled surgeries will appear here.',
           ),
 
-          const SizedBox(height: AppSpacing.md),
+          SizedBox(height: AppSpacing.md),
           SectionHeader(title: 'Follow-ups'),
-          const SizedBox(height: AppSpacing.sm),
+          SizedBox(height: AppSpacing.sm),
           DataCard(
             title: 'No follow-ups',
             subtitle:

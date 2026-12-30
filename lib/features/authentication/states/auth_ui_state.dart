@@ -9,32 +9,52 @@ sealed class AuthUiState {
   const AuthUiState();
 
   /// Initial idle state — no operation in progress.
-  const factory AuthUiState.idle() = _AuthIdle;
+  const factory AuthUiState.idle() = AuthUiStateIdle;
 
   /// An auth operation is in progress (sign in, sign up, or password reset).
-  const factory AuthUiState.submitting() = _AuthSubmitting;
+  const factory AuthUiState.submitting() = AuthUiStateSubmitting;
 
   /// The last operation completed successfully.
-  const factory AuthUiState.success([String message = '']) = _AuthSuccess;
+  const factory AuthUiState.success([String message]) = AuthUiStateSuccess;
 
   /// The last operation failed with an error.
-  const factory AuthUiState.error(String message) = _AuthError;
+  const factory AuthUiState.error(String message) = AuthUiStateError;
+
+  /// Pattern-matching helper compatible with Freezed-style `.maybeWhen(...)`.
+  T maybeWhen<T>({
+    T Function()? idle,
+    T Function()? submitting,
+    T Function(String message)? success,
+    T Function(String message)? error,
+    required T Function() orElse,
+  }) {
+    final self = this;
+    if (self is AuthUiStateIdle && idle != null) return idle();
+    if (self is AuthUiStateSubmitting && submitting != null) {
+      return submitting();
+    }
+    if (self is AuthUiStateSuccess && success != null) {
+      return success(self.message);
+    }
+    if (self is AuthUiStateError && error != null) return error(self.message);
+    return orElse();
+  }
 }
 
-class _AuthIdle extends AuthUiState {
-  const _AuthIdle();
+class AuthUiStateIdle extends AuthUiState {
+  const AuthUiStateIdle();
 }
 
-class _AuthSubmitting extends AuthUiState {
-  const _AuthSubmitting();
+class AuthUiStateSubmitting extends AuthUiState {
+  const AuthUiStateSubmitting();
 }
 
-class _AuthSuccess extends AuthUiState {
-  const _AuthSuccess([this.message = '']);
+class AuthUiStateSuccess extends AuthUiState {
+  const AuthUiStateSuccess([this.message = '']);
   final String message;
 }
 
-class _AuthError extends AuthUiState {
-  const _AuthError(this.message);
+class AuthUiStateError extends AuthUiState {
+  const AuthUiStateError(this.message);
   final String message;
 }

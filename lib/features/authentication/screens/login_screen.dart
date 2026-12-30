@@ -1,14 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/spacing.dart';
 import '../../../app/theme/radius.dart';
 import '../../dashboard/routes/dashboard_routes.dart';
-import '../providers/auth_providers.dart';
 import '../controllers/auth_controller.dart';
 import '../states/auth_ui_state.dart';
-import '../validators/auth_validators.dart' show validateEmail, validatePassword, validateFullName;
+import '../validators/auth_validators.dart'
+    show validateEmail, validatePassword;
 import '../widgets/auth_text_field.dart';
 
 /// Sign-in screen.
@@ -63,21 +63,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Logo / Brand
-                  Icon(
-                    Icons.medical_services_outlined,
-                    size: 72,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'Helpster Care',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                  // Official Helpster Care Logo Lockup
+                  Center(
+                    child: Image.asset(
+                      'assets/images/brand_logo_full.png',
+                      height: 132,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.medical_services_outlined,
+                        size: 72,
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
-                    textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Patient Case Management',
                     style: theme.textTheme.bodyMedium?.copyWith(

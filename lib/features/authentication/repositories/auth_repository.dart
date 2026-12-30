@@ -5,6 +5,8 @@
 /// try/catch (AGENTS.md §158, §164).
 library;
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../datasources/remote/auth_datasource.dart';
 
 /// Result of a sign-in or sign-up operation.

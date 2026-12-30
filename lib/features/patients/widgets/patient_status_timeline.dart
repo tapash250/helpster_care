@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/shared/models/models.dart';
@@ -121,7 +121,7 @@ class _StatusTimelineItem extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
                 color: isFirst
-                    ? theme.colorScheme.primaryContainer.withOpacity(0.3)
+                    ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
                     : null,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
@@ -176,7 +176,7 @@ class _StatusTimelineItem extends StatelessWidget {
                       'by ${entry.changedBy}',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant
-                            .withOpacity(0.7),
+                            .withValues(alpha: 0.7),
                       ),
                     ),
                   ],

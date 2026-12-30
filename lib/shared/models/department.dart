@@ -5,7 +5,7 @@ part 'department.g.dart';
 
 /// Hospital department.
 @freezed
-class Department with _$Department {
+abstract class Department with _$Department {
   const factory Department({
     required String id,
     required String hospitalId,

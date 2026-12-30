@@ -19,16 +19,16 @@ class NotificationRepository {
     var query = _client
         .from('notifications')
         .select('*')
-        .eq('recipient_id', userId)
-        .order('created_at', ascending: false)
-        .range(offset, offset + limit - 1);
+        .eq('recipient_id', userId);
 
     if (unreadOnly == true) {
       query = query.eq('is_read', false);
     }
 
-    final response = await query;
-    return response as List<Map<String, dynamic>>;
+    final response = await query
+        .order('created_at', ascending: false)
+        .range(offset, offset + limit - 1);
+    return response;
   }
 
   /// Get unread count.
@@ -36,13 +36,11 @@ class NotificationRepository {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return 0;
 
-    final response = await _client
+    return _client
         .from('notifications')
-        .select('id', CountOption.exact)
+        .count(CountOption.exact)
         .eq('recipient_id', userId)
         .eq('is_read', false);
-
-    return response.count ?? 0;
   }
 
   /// Mark a single notification as read.

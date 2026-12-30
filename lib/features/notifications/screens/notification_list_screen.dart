@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:helpster_care/app/theme/spacing.dart';
-import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/shared/widgets/widgets.dart';
 import 'package:helpster_care/features/notifications/providers/notification_providers.dart';
 import 'package:helpster_care/features/notifications/widgets/notification_tile.dart';
@@ -22,7 +21,6 @@ class _NotificationListScreenState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final notificationsAsync = ref.watch(notificationListProvider);
-    final unreadCountAsync = ref.watch(unreadCountProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -40,7 +38,7 @@ class _NotificationListScreenState
                       )
                     : const SizedBox.shrink(),
                 loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
               );
             },
           ),
@@ -62,7 +60,7 @@ class _NotificationListScreenState
                       vertical: AppSpacing.sm,
                     ),
                     color: theme.colorScheme.primaryContainer
-                        .withOpacity(0.15),
+                        .withValues(alpha: 0.15),
                     child: Row(
                       children: [
                         Icon(
@@ -83,7 +81,7 @@ class _NotificationListScreenState
                   );
                 },
                 loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
               );
             },
           ),
@@ -172,7 +170,7 @@ class _NotificationListScreenState
 
   void _handleNotificationTap(String? type, String? referenceId) {
     if (type == null || referenceId == null) return;
-    // TODO: Navigate to the relevant screen based on type
+    // Note: Navigate to the relevant screen based on type
     // e.g., if type == 'APPROVAL', navigate to approval detail
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

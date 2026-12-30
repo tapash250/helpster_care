@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:helpster_care/features/hospitals/models/hospital_filter.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,12 +7,10 @@ import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/shared/widgets/search_field.dart';
 import 'package:helpster_care/shared/widgets/empty_state.dart';
 import 'package:helpster_care/shared/widgets/error_banner.dart';
-import 'package:helpster_care/shared/widgets/loading_overlay.dart';
 import 'package:helpster_care/features/hospitals/states/hospital_state.dart';
 import 'package:helpster_care/features/hospitals/widgets/hospital_card.dart';
 import 'package:helpster_care/features/hospitals/routes/hospital_routes.dart';
 import 'package:helpster_care/features/hospitals/providers/hospital_list_provider.dart';
-import 'package:helpster_care/features/hospitals/controllers/hospital_controller.dart';
 
 /// Screen displaying a list of hospitals with search and filter.
 class HospitalListScreen extends ConsumerStatefulWidget {

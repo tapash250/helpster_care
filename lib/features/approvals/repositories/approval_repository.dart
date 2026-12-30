@@ -14,8 +14,7 @@ class ApprovalRepository {
   }) async {
     var query = _client
         .from('approvals')
-        .select('*, patients!inner(full_name, patient_id)')
-        .order('created_at', ascending: false);
+        .select('*, patients!inner(full_name, patient_id)');
 
     if (filter != null) {
       if (filter.searchQuery.isNotEmpty) {
@@ -28,15 +27,15 @@ class ApprovalRepository {
         query = query.inFilter('current_state', filter.states);
       }
       if (filter.priority != null) {
-        query = query.eq('priority', filter.priority);
+        query = query.eq('priority', filter.priority!);
       }
       if (filter.patientId != null) {
-        query = query.eq('patient_id', filter.patientId);
+        query = query.eq('patient_id', filter.patientId!);
       }
     }
 
-    final response = await query;
-    return response as List<Map<String, dynamic>>;
+    final response = await query.order('created_at', ascending: false);
+    return response;
   }
 
   /// Get a single approval with history.
@@ -47,7 +46,7 @@ class ApprovalRepository {
             '*, patients(full_name, patient_id), approval_history(*)')
         .eq('id', id)
         .maybeSingle();
-    return response as Map<String, dynamic>?;
+    return response;
   }
 
   /// Update approval state (approve, reject, submit, etc.).
@@ -79,6 +78,6 @@ class ApprovalRepository {
         .select('*')
         .eq('approval_id', approvalId)
         .order('created_at', ascending: true);
-    return response as List<Map<String, dynamic>>;
+    return response;
   }
 }

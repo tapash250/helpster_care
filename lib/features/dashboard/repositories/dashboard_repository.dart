@@ -24,7 +24,7 @@ class DashboardRepository {
   Future<DashboardMetrics> fetchMetrics({bool forceRefresh = false}) async {
     if (!forceRefresh && !_isStale && _cached != null) return _cached!;
 
-    final results = await Future.wait([
+    final results = await Future.wait<Object>([
       _dataSource.fetchTotalPatients(),
       _dataSource.fetchActiveTreatments(),
       _dataSource.fetchPendingApprovals(),

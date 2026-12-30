@@ -6,7 +6,7 @@
 library;
 
 export 'user.dart';
-export 'role.dart';
+export 'role.dart' hide Permission, $PermissionCopyWith, PermissionPatterns;
 export 'permission.dart';
 export 'hospital.dart';
 export 'department.dart';

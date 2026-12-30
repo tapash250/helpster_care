@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
-import 'package:helpster_care/features/patients/states/patient_list_state.dart';
 import 'package:helpster_care/shared/models/models.dart';
 import 'package:helpster_care/shared/widgets/section_header.dart';
 
@@ -72,12 +71,12 @@ class PatientInfoSection extends StatelessWidget {
                     if (c.email != null)
                       _InfoRow(label: 'Email', value: c.email!),
                     if (c.isEmergency)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      const Padding(
+                        padding: EdgeInsets.only(top: AppSpacing.xs),
                         child: Chip(
-                          label: const Text('Emergency Contact'),
+                          label: Text('Emergency Contact'),
                           visualDensity: VisualDensity.compact,
-                          avatar: const Icon(Icons.warning, size: 16),
+                          avatar: Icon(Icons.warning, size: 16),
                         ),
                       ),
                   ],
@@ -126,12 +125,12 @@ class PatientInfoSection extends StatelessWidget {
                     if (g.address != null)
                       _InfoRow(label: 'Address', value: g.address!),
                     if (g.isMinor)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
+                      const Padding(
+                        padding: EdgeInsets.only(top: AppSpacing.xs),
                         child: Chip(
-                          label: const Text('Minor - Guardian Required'),
+                          label: Text('Minor - Guardian Required'),
                           visualDensity: VisualDensity.compact,
-                          avatar: const Icon(Icons.child_care, size: 16),
+                          avatar: Icon(Icons.child_care, size: 16),
                         ),
                       ),
                   ],

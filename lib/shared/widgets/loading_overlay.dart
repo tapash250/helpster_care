@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Full-screen loading overlay with semi-transparent background.
 class LoadingOverlay extends StatelessWidget {
@@ -20,7 +20,7 @@ class LoadingOverlay extends StatelessWidget {
     return Container(
       color: opaque
           ? theme.scaffoldBackgroundColor
-          : Colors.black.withOpacity(0.3),
+          : Colors.black.withValues(alpha: 0.3),
       child: Center(
         child: Card(
           margin: const EdgeInsets.all(32),

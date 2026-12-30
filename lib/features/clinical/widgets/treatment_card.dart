@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:helpster_care/shared/widgets/data_card.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/spacing.dart';
 import '../../../app/theme/radius.dart';
 import '../../../shared/widgets/status_badge.dart';
@@ -91,7 +92,7 @@ class _InfoChip extends StatelessWidget {
         vertical: 2,
       ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Row(

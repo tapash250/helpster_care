@@ -5,10 +5,23 @@
 /// (AGENTS.md §46–§48).
 library;
 
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'providers.dart';
 import 'supabase_service.dart';
+
+/// Display convenience getters for Supabase [User] metadata.
+extension SupabaseUserDisplayX on User {
+  String get fullName =>
+      (userMetadata?['full_name'] as String?) ??
+      (userMetadata?['name'] as String?) ??
+      email ??
+      'User';
+
+  DateTime? get lastLogin =>
+      lastSignInAt != null ? DateTime.tryParse(lastSignInAt!) : null;
+}
 
 /// Authentication states exposed to the UI layer.
 sealed class AuthState {
@@ -58,9 +71,9 @@ class AuthService {
   Stream<AuthState> get authStateChanges {
     return _auth.onAuthStateChange.map((event) {
       if (event.session?.user != null) {
-        return AuthState.authenticated(event.session!.user!);
+        return AuthState.authenticated(event.session!.user);
       }
-      return AuthState.unauthenticated();
+      return const AuthState.unauthenticated();
     });
   }
 

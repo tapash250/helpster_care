@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -81,7 +81,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             name: 'dashboard',
             builder: (context, state) => const DashboardScreen(),
           ),
-          ...patientGoRoutes,
+          ...buildPatientGoRoutes(rootNavigatorKey: rootNavigatorKey),
           GoRoute(
             path: AppRoutes.patientTimeline,
             name: 'patient-timeline',

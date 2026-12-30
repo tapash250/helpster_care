@@ -2,7 +2,7 @@
 /// sync state for Helpster Care v2.0.0.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Represents an organization/charity tenant accessible to the signed-in user.

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:helpster_care/app/theme/spacing.dart';
@@ -6,7 +6,6 @@ import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/shared/widgets/widgets.dart';
 import 'package:helpster_care/features/clinical/providers/treatment_providers.dart';
 import 'package:helpster_care/features/clinical/controllers/ot_controller.dart';
-import 'package:helpster_care/features/clinical/widgets/ot_timeline.dart';
 
 /// Calendar-like schedule screen for OT slots with status actions.
 class OTScheduleScreen extends ConsumerStatefulWidget {
@@ -44,7 +43,7 @@ class _OTScheduleScreenState extends ConsumerState<OTScheduleScreen> {
               color: theme.colorScheme.surfaceContainerLow,
               border: Border(
                 bottom: BorderSide(
-                  color: theme.dividerColor.withOpacity(0.3),
+                  color: theme.dividerColor.withValues(alpha: 0.3),
                 ),
               ),
             ),
@@ -64,7 +63,7 @@ class _OTScheduleScreenState extends ConsumerState<OTScheduleScreen> {
                 ),
                 const Spacer(),
                 Text(
-                  '${_scheduleCount} surgeries',
+                  '$_scheduleCount surgeries',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -74,19 +73,19 @@ class _OTScheduleScreenState extends ConsumerState<OTScheduleScreen> {
           ),
 
           // Status legend
-          Padding(
-            padding: const EdgeInsets.symmetric(
+          const Padding(
+            padding: EdgeInsets.symmetric(
               horizontal: AppSpacing.md,
               vertical: AppSpacing.sm,
             ),
             child: Row(
               children: [
                 _LegendDot(color: Colors.teal, label: 'In Progress'),
-                const SizedBox(width: AppSpacing.sm),
+                SizedBox(width: AppSpacing.sm),
                 _LegendDot(color: Colors.blue, label: 'Scheduled'),
-                const SizedBox(width: AppSpacing.sm),
+                SizedBox(width: AppSpacing.sm),
                 _LegendDot(color: Colors.green, label: 'Completed'),
-                const SizedBox(width: AppSpacing.sm),
+                SizedBox(width: AppSpacing.sm),
                 _LegendDot(color: Colors.red, label: 'Cancelled'),
               ],
             ),
@@ -119,7 +118,7 @@ class _OTScheduleScreenState extends ConsumerState<OTScheduleScreen> {
                       bottom: AppSpacing.xxl,
                     ),
                     itemCount: schedules.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const Divider(height: 1, indent: AppSpacing.md),
                     itemBuilder: (context, index) {
                       final s = schedules[index];
@@ -344,7 +343,7 @@ class _OTScheduleItem extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: _statusColor(status),
                     border: Border.all(
-                      color: theme.colorScheme.outline.withOpacity(0.3),
+                      color: theme.colorScheme.outline.withValues(alpha: 0.3),
                       width: 2,
                     ),
                   ),
@@ -352,7 +351,7 @@ class _OTScheduleItem extends StatelessWidget {
                 Expanded(
                   child: Container(
                     width: 2,
-                    color: theme.dividerColor.withOpacity(0.3),
+                    color: theme.dividerColor.withValues(alpha: 0.3),
                   ),
                 ),
               ],
@@ -497,8 +496,8 @@ class _ActionChip extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.pill),
-          color: color.withOpacity(0.1),
-          border: Border.all(color: color.withOpacity(0.3)),
+          color: color.withValues(alpha: 0.1),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

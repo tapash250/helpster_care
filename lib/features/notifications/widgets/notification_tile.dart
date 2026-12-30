@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/spacing.dart';
 import '../../../app/theme/radius.dart';
 
@@ -49,10 +49,10 @@ class NotificationTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: isRead
                 ? Colors.transparent
-                : theme.colorScheme.primaryContainer.withOpacity(0.08),
+                : theme.colorScheme.primaryContainer.withValues(alpha: 0.08),
             border: Border(
               bottom: BorderSide(
-                color: theme.dividerColor.withOpacity(0.3),
+                color: theme.dividerColor.withValues(alpha: 0.3),
               ),
             ),
           ),
@@ -78,8 +78,8 @@ class NotificationTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isRead
                       ? theme.colorScheme.surfaceContainerHighest
-                          .withOpacity(0.5)
-                      : theme.colorScheme.primaryContainer.withOpacity(0.3),
+                          .withValues(alpha: 0.5)
+                      : theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(
@@ -119,7 +119,7 @@ class NotificationTile extends StatelessWidget {
                         _timeAgo(createdAt!),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant
-                              .withOpacity(0.6),
+                              .withValues(alpha: 0.6),
                         ),
                       ),
                     ],
