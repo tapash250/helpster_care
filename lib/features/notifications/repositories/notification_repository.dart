@@ -8,24 +8,7 @@ class NotificationRepository {
   final SupabaseClient? _client;
 
   final List<Map<String, dynamic>> _offlineNotifications =
-      <Map<String, dynamic>>[
-    <String, dynamic>{
-      'id': 'notif-offline-1',
-      'title': 'Charity Grant Pending Review',
-      'body': 'PAT-2026-000142 (Rahima Begum) requires Admin sign-off.',
-      'severity': 'WARNING',
-      'is_read': false,
-      'created_at': DateTime.now().subtract(const Duration(hours: 2)).toIso8601String(),
-    },
-    <String, dynamic>{
-      'id': 'notif-offline-2',
-      'title': 'Offline Mode Ready',
-      'body': 'Apply Supabase migrations to enable live multi-device sync.',
-      'severity': 'INFO',
-      'is_read': false,
-      'created_at': DateTime.now().subtract(const Duration(hours: 4)).toIso8601String(),
-    },
-  ];
+      <Map<String, dynamic>>[];
 
   /// List notifications for the current user.
   Future<List<Map<String, dynamic>>> listNotifications({

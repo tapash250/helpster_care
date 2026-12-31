@@ -73,22 +73,7 @@ double? calculateCashChange({
 class PaymentsController extends Notifier<List<PaymentReceipt>> {
   @override
   List<PaymentReceipt> build() {
-    return const <PaymentReceipt>[
-      PaymentReceipt(
-        id: 'pay-01',
-        hospitalId: 'hosp-dhaka-01',
-        invoiceId: 'inv-1001',
-        invoiceNumber: 'INV-2026-0001',
-        receiptNumber: 'RCP-2026-8F41C2',
-        method: BangladeshPaymentMethod.bkash,
-        amount: 4500,
-        tenderedAmount: null,
-        changeAmount: 0,
-        transactionRef: 'BKS9K2L8M1',
-        payerPhone: '01711-000123',
-        paidAt: '2026-12-30 10:05',
-      ),
-    ];
+    return const <PaymentReceipt>[];
   }
 
   /// Records a Cash/bKash/Nagad/Card payment, validates constraints, reconciles

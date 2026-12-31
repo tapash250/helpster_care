@@ -53,17 +53,11 @@ Future<void> main() async {
   await Environment.load();
   if (Environment.supabaseUrl.isNotEmpty &&
       Environment.supabaseAnonKey.isNotEmpty) {
-    try {
-      await SupabaseService.instance
-          .init(
-            supabaseUrl: Environment.supabaseUrl,
-            supabaseAnonKey: Environment.supabaseAnonKey,
-          )
-          .timeout(const Duration(seconds: 4));
-    } on TimeoutException {
-      _appLogger.warning('Supabase init timed out; starting in offline-first mode.');
-    } catch (_) {
-      // Fall back gracefully to offline-first mode if backend is unreachable.
+    final ready = await SupabaseService.instance.ensureInitialized();
+    if (!ready) {
+      _appLogger.warning(
+        'Supabase init did not complete during startup; will retry on auth action.',
+      );
     }
   }
 

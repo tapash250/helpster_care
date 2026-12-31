@@ -180,146 +180,15 @@ class DocumentStudioController extends Notifier<DocumentStudioState> {
 
   @override
   DocumentStudioState build() {
-    final seedInvoices = <StudioInvoice>[
-      StudioInvoice(
-        id: 'inv-1001',
-        hospitalId: 'hosp-dhaka-01',
-        invoiceNumber: 'INV-2026-0001',
-        clientName: 'Rahim Uddin (PAT-2026-000101)',
-        clientAddress: 'Mirpur-10, Dhaka',
-        items: const <InvoiceLineItem>[
-          InvoiceLineItem(
-            description: 'Laparoscopic Surgical Package',
-            quantity: 1,
-            unitPrice: 18500,
-          ),
-          InvoiceLineItem(
-            description: 'Pre-Op Lab & Ultrasound Panel',
-            quantity: 1,
-            unitPrice: 3200,
-          ),
-        ],
-        taxRate: 0,
-        discountAmount: 15000,
-        paidAmount: 4500,
-        dueDate: '2026-12-31',
-        templateStyle: 'classic',
-        qrHash: buildDocumentQrHash('INV-2026-0001', 'Rahim Uddin'),
-      ),
-      StudioInvoice(
-        id: 'inv-1002',
-        hospitalId: 'hosp-ctg-02',
-        invoiceNumber: 'INV-2026-0002',
-        clientName: 'Sumaiya Akter (PAT-2026-000108)',
-        clientAddress: 'Agrabad, Chattogram',
-        items: const <InvoiceLineItem>[
-          InvoiceLineItem(
-            description: 'Orthopedic Casting & X-Ray',
-            quantity: 1,
-            unitPrice: 4800,
-          ),
-        ],
-        taxRate: 0,
-        discountAmount: 2000,
-        paidAmount: 0,
-        dueDate: '2027-01-04',
-        templateStyle: 'modern',
-        qrHash: buildDocumentQrHash('INV-2026-0002', 'Sumaiya Akter'),
-      ),
-    ];
-
-    final seedReports = <StudioReport>[
-      StudioReport(
-        id: 'rpt-2001',
-        hospitalId: 'hosp-dhaka-01',
-        reportNumber: 'RPT-2026-0014',
-        reportType: 'CLINICAL',
-        title: 'December Charity Surgery Outcomes Brief',
-        periodRange: '2026-12-01 to 2026-12-30',
-        summary: '42 charity surgical interventions completed with 98.1% complication-free discharge rate.',
-        metrics: const <String, String>{
-          'Total Surgeries': '42',
-          'Bed Occupancy': '75%',
-          'Avg Grant Coverage': '88%',
-        },
-        templateStyle: 'formal',
-        qrHash: buildDocumentQrHash('RPT-2026-0014', 'December Outcomes'),
-      ),
-    ];
-
-    final seedCerts = <StudioCertificate>[
-      StudioCertificate(
-        id: 'crt-3001',
-        hospitalId: 'hosp-dhaka-01',
-        certificateNumber: 'CRT-2026-0041',
-        recipientName: 'Rahim Uddin',
-        title: 'Charity Medical Grant & Fitness Certificate',
-        bodyText: 'Certified eligible for full humanitarian surgical sponsorship at Dhaka Medical Charity Wing.',
-        issuerName: 'Dr. Tapash Paul, FCPS (Surgery)',
-        issuedDate: '2026-12-30',
-        templateStyle: 'elegant',
-        qrHash: buildDocumentQrHash('CRT-2026-0041', 'Rahim Uddin'),
-      ),
-    ];
-
-    final seedRx = <BangladeshPrescription>[
-      BangladeshPrescription(
-        id: 'rx-4001',
-        hospitalId: 'hosp-dhaka-01',
-        rxNumber: 'RX-2026-0088',
-        patientName: 'Rahim Uddin',
-        patientAge: 46,
-        probableDiagnosis: 'Acute Calculous Cholecystitis (Post-Op Day 1)',
-        differentialDiagnosis: const <String>[
-          'Biliary Colic',
-          'Acute Cholangitis',
-          'Peptic Ulcer Perforation',
-        ],
-        investigationPlan: const <String>[
-          'CBC with Neutrophil count',
-          'Serum Bilirubin & ALT',
-          'Post-Op Wound Inspection',
-        ],
-        treatmentPlan: const <PrescriptionMedication>[
-          PrescriptionMedication(
-            genericName: 'Paracetamol',
-            dose: '500 mg',
-            frequency: 'Every 8 hours',
-            duration: '5 days',
-            route: 'Oral',
-            instructions: 'After meal',
-          ),
-          PrescriptionMedication(
-            genericName: 'Omeprazole',
-            dose: '20 mg',
-            frequency: 'Twice daily',
-            duration: '14 days',
-            route: 'Oral',
-            instructions: '30 min before meals',
-          ),
-        ],
-        redFlags: const <String>[
-          'Fever > 38.5°C or rigors',
-          'Severe right upper quadrant pain or jaundice',
-          'Purulent discharge from port site',
-        ],
-        followUpAdvice: 'Return in 7 days for suture inspection or immediately if red flags occur.',
-        templateStyle: 'doctor_classic',
-        qrHash: buildDocumentQrHash('RX-2026-0088', 'Rahim Uddin'),
-        aiAssisted: true,
-        clinicianVerified: false,
-      ),
-    ];
-
-    return DocumentStudioState(
+    return const DocumentStudioState(
       activeModule: StudioModuleType.invoice,
       aiMode: true,
       selectedTemplateStyle: 'classic',
       templates: _seedTemplates,
-      invoices: seedInvoices,
-      reports: seedReports,
-      certificates: seedCerts,
-      prescriptions: seedRx,
+      invoices: <StudioInvoice>[],
+      reports: <StudioReport>[],
+      certificates: <StudioCertificate>[],
+      prescriptions: <BangladeshPrescription>[],
     );
   }
 

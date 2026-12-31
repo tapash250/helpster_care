@@ -8,36 +8,7 @@ class ApprovalRepository {
 
   final SupabaseClient? _client;
 
-  final List<Map<String, dynamic>> _offlineApprovals = <Map<String, dynamic>>[
-    <String, dynamic>{
-      'id': 'appr-offline-1',
-      'patient_id': 'pat-offline-1',
-      'current_state': 'UNDER_REVIEW',
-      'priority': 'URGENT',
-      'requested_amount': 85000,
-      'notes': 'Pediatric atrial septal defect closure charity grant',
-      'created_at': DateTime.now().subtract(const Duration(hours: 6)).toIso8601String(),
-      'patients': <String, dynamic>{
-        'full_name': 'Rahima Begum',
-        'patient_id': 'PAT-2026-000142',
-      },
-      'approval_history': <Map<String, dynamic>>[],
-    },
-    <String, dynamic>{
-      'id': 'appr-offline-2',
-      'patient_id': 'pat-offline-3',
-      'current_state': 'APPROVED',
-      'priority': 'HIGH',
-      'requested_amount': 42000,
-      'notes': 'Cleft palate reconstructive surgery — CMCH Pediatric Surgery',
-      'created_at': DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
-      'patients': <String, dynamic>{
-        'full_name': 'Fatema Akter',
-        'patient_id': 'PAT-2026-000140',
-      },
-      'approval_history': <Map<String, dynamic>>[],
-    },
-  ];
+  final List<Map<String, dynamic>> _offlineApprovals = <Map<String, dynamic>>[];
 
   /// List approvals with optional filter.
   Future<List<Map<String, dynamic>>> listApprovals({

@@ -159,7 +159,7 @@ class _DocumentStudioScreenState extends ConsumerState<DocumentStudioScreen> {
                       controller: _clientCtrl,
                       decoration: const InputDecoration(
                         labelText: 'Patient / Client Name',
-                        hintText: 'e.g. Rahim Uddin (PAT-2026-000101)',
+                        hintText: 'Enter patient or client full name',
                       ),
                       onChanged: (_) => setState(() {}),
                     ),
@@ -327,10 +327,15 @@ class _DocumentStudioScreenState extends ConsumerState<DocumentStudioScreen> {
                       const SizedBox(height: AppSpacing.sm),
                       if (!rx.clinicianVerified)
                         FilledButton.icon(
-                          onPressed: () => ctrl.verifyPrescription(
-                            rxId: rx.id,
-                            doctorName: 'Dr. Tapash Paul (BMDC-A-54821)',
-                          ),
+                          onPressed: () {
+                            final verifier = appCtx.profileFullName.isNotEmpty
+                                ? appCtx.profileFullName
+                                : 'Verified Clinician';
+                            ctrl.verifyPrescription(
+                              rxId: rx.id,
+                              doctorName: verifier,
+                            );
+                          },
                           icon: const Icon(Icons.verified_rounded),
                           label: const Text('Clinician Verify & Sign Rx'),
                         ),

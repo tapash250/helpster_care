@@ -8,15 +8,16 @@ import 'package:helpster_care/app/app.dart';
 import 'package:helpster_care/app/router/app_router.dart';
 import 'package:helpster_care/app/theme/app_theme.dart';
 import 'package:helpster_care/features/authentication/screens/forgot_password_screen.dart';
+import 'package:helpster_care/features/authentication/screens/login_screen.dart';
 import 'package:helpster_care/features/authentication/screens/signup_screen.dart';
 import 'package:helpster_care/features/settings/screens/settings_screen.dart';
 import 'package:helpster_care/shared/widgets/app_shell.dart';
 
 void main() {
   testWidgets(
-    'HelpsterCareApp builds shell, unclipped mobile AppBar, and offline-first Dashboard on 360x800 phone',
+    'Unauthenticated fresh install opens strictly on LoginScreen with zero mock workspace bypass',
     (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
+      tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -28,19 +29,45 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(HelpsterAppShell), findsNothing);
+      expect(find.text('Sign In with Email'), findsOneWidget);
+      expect(find.text('Enter Offline-First Workspace'), findsNothing);
+      expect(find.text('Helpster Staff'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Authenticated shell builds unclipped mobile AppBar and clean zero-mock Dashboard on 360x800 phone',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authGuardBypassProvider.overrideWithValue(true)],
+          child: const HelpsterCareApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       expect(find.byType(HelpsterAppShell), findsOneWidget);
       expect(find.bySemanticsLabel('Helpster Care'), findsOneWidget);
       expect(find.text('Care Coordination Hub'), findsOneWidget);
       expect(find.text('Total Patients'), findsOneWidget);
       expect(find.text('Bed Occupancy'), findsOneWidget);
-      expect(find.text('Featured Patient Spotlight'), findsOneWidget);
-      expect(find.text('SA'), findsOneWidget);
+      // Zero mock patient/hospital data on fresh workspace
+      expect(find.text('Rahima Begum'), findsNothing);
+      expect(find.text('Dhaka Medical Charity Wing'), findsNothing);
+      expect(find.text('Helpster Staff'), findsNothing);
       expect(find.textContaining('PostgrestException'), findsNothing);
     },
   );
 
   testWidgets(
-    'HelpsterCareApp adapts cleanly to 960x1100 tablet viewport with NavigationRail',
+    'Authenticated shell adapts cleanly to 960x1100 tablet viewport with NavigationRail',
     (tester) async {
       tester.view.physicalSize = const Size(960, 1100);
       tester.view.devicePixelRatio = 1.0;
@@ -48,8 +75,9 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: HelpsterCareApp(),
+        ProviderScope(
+          overrides: [authGuardBypassProvider.overrideWithValue(true)],
+          child: const HelpsterCareApp(),
         ),
       );
       await tester.pumpAndSettle();
@@ -61,7 +89,7 @@ void main() {
   );
 
   testWidgets(
-    'HelpsterCareApp handles 1.3x accessibility text scaling without overflow',
+    'Authenticated shell handles 1.3x accessibility text scaling without overflow',
     (tester) async {
       tester.view.physicalSize = const Size(412, 915);
       tester.view.devicePixelRatio = 1.0;
@@ -69,8 +97,9 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MediaQuery(
+        ProviderScope(
+          overrides: [authGuardBypassProvider.overrideWithValue(true)],
+          child: const MediaQuery(
             data: MediaQueryData(
               size: Size(412, 915),
               textScaler: TextScaler.linear(1.3),
@@ -106,6 +135,7 @@ void main() {
 
       expect(find.text('Settings & Security'), findsOneWidget);
       expect(find.text('v2.0.0+2'), findsOneWidget);
+      expect(find.text('Helpster Staff'), findsNothing);
 
       await tester.scrollUntilVisible(
         find.text('Health & AI Clinical Disclaimer'),
@@ -121,7 +151,6 @@ void main() {
       );
       expect(find.text('Delete Account & Associated Data'), findsOneWidget);
 
-      // Scroll back up to Privacy Policy and tap to verify interactive sheet opens.
       final privacyFinder = find.text('Privacy Policy & Data Safety');
       await tester.ensureVisible(privacyFinder);
       await tester.pumpAndSettle();
@@ -194,7 +223,9 @@ void main() {
   testWidgets(
     'AppRouter renders branded 404 screen with Return to Overview for unknown paths',
     (tester) async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+        overrides: [authGuardBypassProvider.overrideWithValue(true)],
+      );
       addTearDown(container.dispose);
 
       await tester.pumpWidget(

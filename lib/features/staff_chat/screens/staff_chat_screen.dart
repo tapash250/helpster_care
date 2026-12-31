@@ -289,7 +289,7 @@ class _StaffChatScreenState extends ConsumerState<StaffChatScreen> {
         .sendMessage(
           threadId: threadId,
           body: text,
-          patientRefCode: _attachPatientRef ? 'PAT-2026-000101' : null,
+          patientRefCode: _attachPatientRef ? 'CASE-LINKED' : null,
         );
   }
 

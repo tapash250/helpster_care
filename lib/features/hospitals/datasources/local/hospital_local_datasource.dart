@@ -40,49 +40,7 @@ class HospitalLocalDataSource {
     await _storage.write(key: _hospitalsKey, value: jsonEncode(json));
   }
 
-  List<Hospital> _seedPartnerHospitals() {
-    final now = DateTime.now();
-    return <Hospital>[
-      Hospital(
-        id: 'hosp-dmch',
-        name: 'Dhaka Medical College Hospital',
-        hospitalType: 'Tertiary Teaching',
-        address: 'Secretariat Road, Dhaka 1000, Bangladesh',
-        phone: '+880 2-55165088',
-        email: 'admin@dmch.helpstercare.org',
-        registrationNo: 'BD-DGHS-DMCH-001',
-        isActive: true,
-        createdAt: now,
-        updatedAt: now,
-      ),
-      Hospital(
-        id: 'hosp-cmch',
-        name: 'Chittagong Medical College Hospital',
-        hospitalType: 'Tertiary Teaching',
-        address: '57 K.B. Fazlul Kader Rd, Chattogram 4203',
-        phone: '+880 31-619400',
-        email: 'admin@cmch.helpstercare.org',
-        registrationNo: 'BD-DGHS-CMCH-002',
-        isActive: true,
-        createdAt: now,
-        updatedAt: now,
-      ),
-      Hospital(
-        id: 'hosp-somch',
-        name: 'Sylhet MAG Osmani Medical College',
-        hospitalType: 'Tertiary Teaching',
-        address: 'Medical Road, Kajolshah, Sylhet 3100',
-        phone: '+880 821-713667',
-        email: 'admin@somch.helpstercare.org',
-        registrationNo: 'BD-DGHS-SOMCH-003',
-        isActive: true,
-        createdAt: now,
-        updatedAt: now,
-      ),
-    ];
-  }
-
-  /// Retrieve cached hospitals from memory (or secure storage / offline seed fallback).
+  /// Retrieve cached hospitals from memory or secure storage.
   Future<List<Hospital>> getCachedHospitals() async {
     if (_hospitalCache.isNotEmpty) {
       return _hospitalCache.values.toList();
@@ -101,25 +59,16 @@ class HospitalLocalDataSource {
         for (final h in hospitals) {
           _hospitalCache[h.id] = h;
         }
-        if (hospitals.isNotEmpty) return hospitals;
+        return hospitals;
       }
     } catch (_) {
       // Ignore secure storage read failures on web/uninitialized sandboxes.
     }
-    final seeded = _seedPartnerHospitals();
-    for (final h in seeded) {
-      _hospitalCache[h.id] = h;
-    }
-    return seeded;
+    return const <Hospital>[];
   }
 
   /// Get a single hospital from cache.
   Hospital? getCachedHospitalById(String id) {
-    if (_hospitalCache.isEmpty) {
-      for (final h in _seedPartnerHospitals()) {
-        _hospitalCache[h.id] = h;
-      }
-    }
     return _hospitalCache[id];
   }
 

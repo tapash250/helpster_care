@@ -34,6 +34,18 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   bool _acceptedPolicy = false;
   bool _showPolicyError = false;
 
+  bool _resendingVerification = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.microtask(() {
+      if (mounted) {
+        ref.read(authControllerProvider.notifier).resetState();
+      }
+    });
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -41,6 +53,22 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleResendVerification(String email) async {
+    setState(() => _resendingVerification = true);
+    final error = await ref
+        .read(authControllerProvider.notifier)
+        .resendConfirmationEmail(email);
+    if (!mounted) return;
+    setState(() => _resendingVerification = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          error ?? 'Verification email resent to $email.',
+        ),
+      ),
+    );
   }
 
   Future<void> _handleSignUp() async {
@@ -51,6 +79,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     if (!validForm || !_acceptedPolicy) return;
 
     setState(() => _showPolicyError = false);
+    FocusScope.of(context).unfocus();
     await ref.read(authControllerProvider.notifier).signUp(
       fullName: _nameController.text.trim(),
       email: _emailController.text.trim(),
@@ -219,6 +248,70 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                                         fontSize: 13,
                                       ),
                                     ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
+                          if (authState
+                              case AuthUiStateEmailVerificationRequired(
+                                :final email,
+                                :final message,
+                              )) ...[
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: semantic.brandTealSoft,
+                                borderRadius: BorderRadius.circular(AppRadius.sm),
+                                border: Border.all(color: semantic.brandTealBorder),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Row(
+                                    children: <Widget>[
+                                      Icon(
+                                        Icons.mark_email_read_outlined,
+                                        color: semantic.brandTeal,
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Verify Your Email',
+                                          style: theme.textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    message,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: <Widget>[
+                                      FilledButton.tonal(
+                                        onPressed: () => context.go('/login'),
+                                        child: const Text('Go to Sign In'),
+                                      ),
+                                      TextButton(
+                                        onPressed: _resendingVerification
+                                            ? null
+                                            : () => _handleResendVerification(email),
+                                        child: Text(
+                                          _resendingVerification
+                                              ? 'Sending...'
+                                              : 'Resend Email',
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),

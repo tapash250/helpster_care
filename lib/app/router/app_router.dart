@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:helpster_care/core/services/auth_service.dart';
 import 'package:helpster_care/features/ai_copilot/screens/ai_copilot_screen.dart';
 import 'package:helpster_care/features/analytics/screens/analytics_screen.dart';
 import 'package:helpster_care/features/approvals/screens/approval_detail_screen.dart';
@@ -51,6 +52,9 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
 }
 
+/// Test-only override hook for isolated widget tests; always `false` in production.
+final authGuardBypassProvider = Provider<bool>((ref) => false);
+
 /// Navigator key for full-screen routes that cover the bottom navigation shell.
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'root',
@@ -60,11 +64,37 @@ final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(
   debugLabel: 'shell',
 );
 
-/// Provides the unified 18-module [GoRouter] instance (AGENTS.md §4 & §8).
+/// Provides the unified 18-module [GoRouter] instance with strict authentication
+/// route guards (AGENTS.md §4, §5 & §8).
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final authService = ref.read(authServiceProvider);
+  final refreshNotifier = ref.watch(authRouterRefreshProvider);
+  final bypassGuard = ref.watch(authGuardBypassProvider);
+
+  bool isAuthPath(String path) =>
+      path == loginRoutePath ||
+      path == signUpRoutePath ||
+      path == forgotPasswordRoutePath;
+
   return GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: AppRoutes.dashboard,
+    initialLocation: bypassGuard
+        ? AppRoutes.dashboard
+        : (authService.isAuthenticated ? AppRoutes.dashboard : loginRoutePath),
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      if (bypassGuard) return null;
+      final loggedIn = authService.isAuthenticated;
+      final onAuthRoute = isAuthPath(state.uri.path);
+
+      if (!loggedIn && !onAuthRoute) {
+        return loginRoutePath;
+      }
+      if (loggedIn && onAuthRoute) {
+        return AppRoutes.dashboard;
+      }
+      return null;
+    },
     routes: <RouteBase>[
       // === Authentication (unwrapped full-screen flows) ===
       ...authRoutes,

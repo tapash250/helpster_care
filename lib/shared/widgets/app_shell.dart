@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/theme_extensions.dart';
+import 'package:helpster_care/core/services/auth_service.dart';
 import 'package:helpster_care/core/services/tenant_context_provider.dart';
 import 'package:helpster_care/shared/widgets/glowing_press_button.dart';
 import 'package:helpster_care/shared/widgets/glowing_theme_toggle.dart';
@@ -43,7 +44,6 @@ class HelpsterAppShell extends ConsumerWidget {
       labelEn: 'Patients',
       labelBn: 'রোগী',
       icon: Icons.people_outline_rounded,
-      badgeCount: 4,
     ),
     _NavItem(
       path: '/ai-copilot',
@@ -62,7 +62,6 @@ class HelpsterAppShell extends ConsumerWidget {
       labelEn: 'Chat',
       labelBn: 'চ্যাট',
       icon: Icons.chat_bubble_outline_rounded,
-      badgeCount: 2,
     ),
   ];
 
@@ -561,10 +560,26 @@ class HelpsterAppShell extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Except Super Admin, all roles are isolated to their assigned hospital via Supabase RLS.',
+                  'Access is strictly scoped to your authenticated role and assigned hospital via Supabase RLS.',
                   style: Theme.of(sheetCtx).textTheme.bodySmall?.copyWith(
                         color: semantic.muted,
                       ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Active Role',
+                  style: Theme.of(sheetCtx).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Chip(
+                  avatar: const Icon(Icons.verified_user_outlined, size: 16),
+                  label: Text(
+                    appCtx.activeRoleCode.isNotEmpty
+                        ? appCtx.activeRoleCode.replaceAll('_', ' ')
+                        : 'Authenticated Staff',
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
@@ -574,23 +589,31 @@ class HelpsterAppShell extends ConsumerWidget {
                       ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: appCtx.tenants.map((t) {
-                    final selected = t.id == appCtx.activeTenantId;
-                    return ChoiceChip(
-                      label: Text(t.name),
-                      selected: selected,
-                      onSelected: (_) {
-                        ref
-                            .read(appContextProvider.notifier)
-                            .switchTenant(t.id);
-                        Navigator.pop(sheetCtx);
-                      },
-                    );
-                  }).toList(),
-                ),
+                if (appCtx.tenants.isEmpty)
+                  Text(
+                    appCtx.activeTenant.name,
+                    style: Theme.of(sheetCtx).textTheme.bodySmall?.copyWith(
+                          color: semantic.muted,
+                        ),
+                  )
+                else
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: appCtx.tenants.map((t) {
+                      final selected = t.id == appCtx.activeTenantId;
+                      return ChoiceChip(
+                        label: Text(t.name),
+                        selected: selected,
+                        onSelected: (_) {
+                          ref
+                              .read(appContextProvider.notifier)
+                              .switchTenant(t.id);
+                          Navigator.pop(sheetCtx);
+                        },
+                      );
+                    }).toList(),
+                  ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   appCtx.isSuperAdmin
@@ -601,53 +624,31 @@ class HelpsterAppShell extends ConsumerWidget {
                       ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: appCtx.scopedHospitals.map((h) {
-                    final selected = h.id == appCtx.activeHospitalId;
-                    return ChoiceChip(
-                      label: Text('${h.code} · ${h.name}'),
-                      selected: selected,
-                      onSelected: (_) {
-                        ref
-                            .read(appContextProvider.notifier)
-                            .switchHospital(h.id);
-                        Navigator.pop(sheetCtx);
-                      },
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Switch Active Role (RBAC Preview)',
-                  style: Theme.of(sheetCtx).textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: const <String>[
-                    'SUPER_ADMIN',
-                    'ADMIN',
-                    'CASE_MANAGER',
-                    'DOCTOR',
-                    'FIELD_OFFICER',
-                    'VOLUNTEER',
-                    'AUDITOR',
-                  ].map((r) {
-                    return ChoiceChip(
-                      label: Text(r.replaceAll('_', ' ')),
-                      selected: appCtx.activeRoleCode == r,
-                      onSelected: (_) {
-                        ref.read(appContextProvider.notifier).setActiveRole(r);
-                        Navigator.pop(sheetCtx);
-                      },
-                    );
-                  }).toList(),
-                ),
+                if (appCtx.scopedHospitals.isEmpty)
+                  Text(
+                    'No partner hospitals registered yet.',
+                    style: Theme.of(sheetCtx).textTheme.bodySmall?.copyWith(
+                          color: semantic.muted,
+                        ),
+                  )
+                else
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: appCtx.scopedHospitals.map((h) {
+                      final selected = h.id == appCtx.activeHospitalId;
+                      return ChoiceChip(
+                        label: Text('${h.code} · ${h.name}'),
+                        selected: selected,
+                        onSelected: (_) {
+                          ref
+                              .read(appContextProvider.notifier)
+                              .switchHospital(h.id);
+                          Navigator.pop(sheetCtx);
+                        },
+                      );
+                    }).toList(),
+                  ),
                 const SizedBox(height: AppSpacing.md),
                 Row(
                   children: [
@@ -681,9 +682,13 @@ class HelpsterAppShell extends ConsumerWidget {
                     Expanded(
                       child: GlowingPressButton(
                         borderRadius: 12,
-                        onTap: () {
+                        onTap: () async {
                           Navigator.pop(sheetCtx);
-                          context.go('/login');
+                          await ref.read(authServiceProvider).signOut();
+                          ref.read(appContextProvider.notifier).resetOnSignOut();
+                          if (context.mounted) {
+                            context.go('/login');
+                          }
                         },
                         child: Container(
                           height: 44,
@@ -694,7 +699,7 @@ class HelpsterAppShell extends ConsumerWidget {
                             border: Border.all(color: const Color(0xFF2DD4BF)),
                           ),
                           child: const Text(
-                            'Sign In / Switch',
+                            'Sign Out',
                             style: TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -1041,34 +1046,6 @@ class _SymmetricalBottomBar extends StatelessWidget {
                                   : null,
                               child: Icon(item.icon, size: 20, color: tint),
                             ),
-                            if (item.badgeCount > 0)
-                              Positioned(
-                                top: -2,
-                                right: 4,
-                                child: Container(
-                                  width: 16,
-                                  height: 16,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFDC2626),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: semantic.card,
-                                      width: 1.2,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    item.badgeCount > 9
-                                        ? '9+'
-                                        : '${item.badgeCount}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 8.5,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                              ),
                           ],
                         ),
                         const SizedBox(height: 3),
@@ -1103,12 +1080,10 @@ class _NavItem {
     required this.labelEn,
     required this.labelBn,
     required this.icon,
-    this.badgeCount = 0,
   });
 
   final String path;
   final String labelEn;
   final String labelBn;
   final IconData icon;
-  final int badgeCount;
 }

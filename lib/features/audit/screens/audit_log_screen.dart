@@ -32,48 +32,7 @@ class AuditLogEntry {
 class AuditLogScreen extends ConsumerWidget {
   const AuditLogScreen({super.key});
 
-  static const List<AuditLogEntry> _entries = <AuditLogEntry>[
-    AuditLogEntry(
-      id: 'aud-101',
-      action: 'PATIENT_APPROVED',
-      entity: 'approvals',
-      actor: 'Admin Zahidul Islam',
-      edgeFunction: 'approve-patient',
-      ipAddress: '103.112.44.18',
-      timestamp: '2026-12-30 09:42 UTC',
-      summary: 'Separation of duties verified; status transitioned MEDICAL_REVIEW -> APPROVED.',
-    ),
-    AuditLogEntry(
-      id: 'aud-102',
-      action: 'PAYMENT_RECORDED',
-      entity: 'payments',
-      actor: 'Case Manager Nusrat',
-      edgeFunction: 'record-payment',
-      ipAddress: '103.112.44.22',
-      timestamp: '2026-12-30 10:05 UTC',
-      summary: 'bKash receipt RCP-2026-8F41C2 recorded (BDT 4,500); invoice reconciled to PAID.',
-    ),
-    AuditLogEntry(
-      id: 'aud-103',
-      action: 'AI_PRESCRIPTION_GENERATOR',
-      entity: 'ai_requests_log',
-      actor: 'Dr. Tapash Paul',
-      edgeFunction: 'ai-copilot-proxy',
-      ipAddress: '103.112.44.10',
-      timestamp: '2026-12-30 10:18 UTC',
-      summary: 'Llama-3.1-70B draft generated (temp 0.25); clinician verification flag recorded.',
-    ),
-    AuditLogEntry(
-      id: 'aud-104',
-      action: 'STAFF_CHAT_MESSAGE_SENT',
-      entity: 'chat_messages',
-      actor: 'Dr. Farhana Rahman',
-      edgeFunction: 'staff-chat-send',
-      ipAddress: '103.112.44.15',
-      timestamp: '2026-12-30 10:25 UTC',
-      summary: 'Hospital-isolated message sent in DMCH Surgical Rounds (RLS verified).',
-    ),
-  ];
+  static const List<AuditLogEntry> _entries = <AuditLogEntry>[];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,53 +41,83 @@ class AuditLogScreen extends ConsumerWidget {
 
     return PermissionGate(
       permission: 'audit.view',
-      child: ListView.separated(
+      child: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
-        itemCount: _entries.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-        itemBuilder: (context, index) {
-          if (index == 0) {
-            return Card(
-              child: ListTile(
-                leading: Icon(Icons.verified_rounded, color: semantic.success),
-                title: const Text('Append-Only Compliance Audit Log'),
-                subtitle: const Text(
-                  'Every privileged Edge Function mutation writes an immutable record with actor, IP, device, and old/new diffs.',
-                ),
-              ),
-            );
-          }
-          final item = _entries[index - 1];
-          return Card(
+        children: [
+          Card(
             child: ListTile(
-              title: Row(
+              leading: Icon(Icons.verified_rounded, color: semantic.success),
+              title: const Text('Append-Only Compliance Audit Log'),
+              subtitle: const Text(
+                'Every privileged action writes an immutable record with actor, timestamp, and change metadata.',
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (_entries.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 36),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: Text(
-                      item.action,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Icon(
+                    Icons.policy_outlined,
+                    size: 48,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No Audit Events Yet',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 6),
                   Text(
-                    item.timestamp,
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    'Compliance audit events will appear here as your team records clinical, approval, or payment actions.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '${item.summary}\nActor: ${item.actor} • fn: ${item.edgeFunction} • IP: ${item.ipAddress}',
+            )
+          else
+            ..._entries.map(
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Card(
+                  child: ListTile(
+                    title: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            item.action,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          item.timestamp,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '${item.summary}\nActor: ${item.actor} • fn: ${item.edgeFunction} • IP: ${item.ipAddress}',
+                      ),
+                    ),
+                    isThreeLine: true,
+                  ),
                 ),
               ),
-              isThreeLine: true,
             ),
-          );
-        },
+        ],
       ),
     );
   }

@@ -31,54 +31,8 @@ class TimelineEventItem {
 }
 
 final patientTimelineProvider = Provider<List<TimelineEventItem>>((ref) {
-  final ctx = ref.watch(appContextProvider);
-  const items = <TimelineEventItem>[
-    TimelineEventItem(
-      id: 'tl-1',
-      hospitalId: 'hosp-dhaka-01',
-      patientCode: 'PAT-2026-000101',
-      patientName: 'Rahim Uddin',
-      eventType: 'APPROVAL',
-      description: 'Charity surgery grant approved (BDT 85,000) after medical board review.',
-      actorName: 'Admin Zahidul Islam',
-      timestamp: 'Today, 09:42',
-    ),
-    TimelineEventItem(
-      id: 'tl-2',
-      hospitalId: 'hosp-dhaka-01',
-      patientCode: 'PAT-2026-000101',
-      patientName: 'Rahim Uddin',
-      eventType: 'OT_SCHEDULED',
-      description: 'Scheduled in OT-1 for Laparoscopic Cholecystectomy with Dr. Tapash Paul.',
-      actorName: 'Dr. Tapash Paul',
-      timestamp: 'Today, 10:15',
-    ),
-    TimelineEventItem(
-      id: 'tl-3',
-      hospitalId: 'hosp-ctg-02',
-      patientCode: 'PAT-2026-000108',
-      patientName: 'Sumaiya Akter',
-      eventType: 'DOCUMENT_UPLOAD',
-      description: 'Uploaded encrypted Chest X-Ray & CBC lab report (OCR verification pending).',
-      actorName: 'Field Officer Tanvir',
-      timestamp: 'Yesterday, 16:30',
-    ),
-    TimelineEventItem(
-      id: 'tl-4',
-      hospitalId: 'hosp-sylhet-03',
-      patientCode: 'PAT-2026-000112',
-      patientName: 'Abdul Karim',
-      eventType: 'FOLLOWUP',
-      description:
-          '14-day post-discharge follow-up completed; wound healing well.',
-      actorName: 'Dr. Nusrat Jahan',
-      timestamp: 'Yesterday, 11:20',
-    ),
-  ];
-
-  return ctx.isSuperAdmin
-      ? items
-      : items.where((i) => i.hospitalId == ctx.activeHospitalId).toList();
+  ref.watch(appContextProvider);
+  return const <TimelineEventItem>[];
 });
 
 /// Append-only operational Patient Timeline screen (AGENTS.md §4).

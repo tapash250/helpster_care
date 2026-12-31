@@ -26,69 +26,12 @@ class DashboardRepository {
       _lastFetch == null ||
       DateTime.now().difference(_lastFetch!).inSeconds > 60;
 
-  DashboardMetrics _buildOfflineBaseline() {
-    final now = DateTime.now();
-    final offlineBaseline = DashboardMetrics(
-      totalPatients: 142,
-      activeTreatments: 38,
-      pendingApprovals: 9,
-      todaySurgeries: 4,
-      recentFollowups: 17,
-      hospitalCount: 3,
-      departmentCount: 14,
-      availableBeds: 28,
-      occupiedBeds: 52,
-      totalBeds: 80,
-      treatmentsByType: UnmodifiableMapView<String, int>(const {
-        'SURGICAL': 18,
-        'CONSERVATIVE': 20,
-      }),
-      patientsByStatus: UnmodifiableMapView<String, int>(const {
-        'REGISTERED': 14,
-        'APPROVED': 26,
-        'ADMITTED': 34,
-        'IN_TREATMENT': 38,
-        'FOLLOWUP': 19,
-        'DISCHARGED': 11,
-      }),
-      recentActivities: <ActivitySummary>[
-        ActivitySummary(
-          id: 'offline-act-1',
-          description:
-              'PAT-2026-000142 admitted to Cardiac Ward (Dhaka Medical Center)',
-          timestamp: now.subtract(const Duration(minutes: 18)),
-          type: 'admission',
-          userName: 'Dr. Tapash Paul',
-        ),
-        ActivitySummary(
-          id: 'offline-act-2',
-          description:
-              'Charity approval granted for pediatric cleft palate surgery',
-          timestamp: now.subtract(const Duration(hours: 2)),
-          type: 'approval',
-          userName: 'Super Admin',
-        ),
-        ActivitySummary(
-          id: 'offline-act-3',
-          description:
-              'bKash payment BDT 14,500 reconciled for Invoice INV-2026-0084',
-          timestamp: now.subtract(const Duration(hours: 5)),
-          type: 'payment',
-          userName: 'Finance Desk',
-        ),
-      ],
-      surgeriesByDay: List<DayCount>.generate(7, (idx) {
-        final day = now.subtract(Duration(days: 6 - idx));
-        final key =
-            '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
-        const counts = <int>[3, 5, 4, 6, 3, 7, 4];
-        return DayCount(day: key, count: counts[idx]);
-      }),
-    );
+  DashboardMetrics _buildEmptyMetrics() {
+    const empty = DashboardMetrics();
     _isUsingOfflineFallback = true;
-    _cached = offlineBaseline;
-    _lastFetch = now;
-    return offlineBaseline;
+    _cached = empty;
+    _lastFetch = DateTime.now();
+    return empty;
   }
 
   /// Fetches all dashboard metrics, using cache when fresh or offline baseline
@@ -99,7 +42,7 @@ class DashboardRepository {
 
     if (!SupabaseService.instance.isInitialized ||
         SupabaseService.instance.currentUserId == null) {
-      return _buildOfflineBaseline();
+      return _buildEmptyMetrics();
     }
 
     try {
@@ -178,7 +121,7 @@ class DashboardRepository {
     } catch (_) {
       // Gracefully fall back to offline telemetry if remote schema is not yet
       // migrated (e.g. PostgREST 404/PGRST205) or network is offline.
-      return _buildOfflineBaseline();
+      return _buildEmptyMetrics();
     }
   }
 }

@@ -1,9 +1,15 @@
 /// Active tenant, hospital switcher, theme mode, locale (EN/BN), RBAC role
 /// permissions, local profile cache, and offline sync state for Helpster Care v2.0.0.
+///
+/// Starts completely clean (zero mock tenants, hospitals, or staff names) and
+/// hydrates strictly from the authenticated user's session and backend records.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'auth_service.dart';
 
 /// Represents an organization/charity tenant accessible to the signed-in user.
 @immutable
@@ -13,9 +19,9 @@ class TenantOption {
     required this.slug,
     required this.name,
     this.aiQuotaMonthly = 10000,
-    this.aiCallsUsed = 142,
+    this.aiCallsUsed = 0,
     this.storageQuotaMb = 10240,
-    this.storageUsedMb = 640,
+    this.storageUsedMb = 0,
   });
 
   final String id;
@@ -69,11 +75,32 @@ class AppContextState {
     this.isOffline = false,
     this.pendingSyncCount = 0,
     this.biometricEnabled = false,
-    this.profileFullName = 'Dr. Tapash Paul',
-    this.profileEmail = 'coord@helpstercare.org',
-    this.profilePhone = '+880 1711-000000',
+    this.profileFullName = '',
+    this.profileEmail = '',
+    this.profilePhone = '',
     this.localAvatarPath,
   });
+
+  static const TenantOption emptyTenant = TenantOption(
+    id: '',
+    slug: '',
+    name: 'Helpster Care Workspace',
+    aiQuotaMonthly: 10000,
+    aiCallsUsed: 0,
+    storageQuotaMb: 10240,
+    storageUsedMb: 0,
+  );
+
+  static const HospitalOption emptyHospital = HospitalOption(
+    id: '',
+    tenantId: '',
+    code: 'NONE',
+    name: 'No Facility Assigned',
+    division: '',
+    totalBeds: 0,
+    occupiedBeds: 0,
+    openIcuBeds: 0,
+  );
 
   final List<TenantOption> tenants;
   final String activeTenantId;
@@ -93,16 +120,24 @@ class AppContextState {
 
   bool get isSuperAdmin => activeRoleCode == 'SUPER_ADMIN';
   bool get isBangla => locale.languageCode == 'bn';
+  bool get hasTenants => tenants.isNotEmpty;
+  bool get hasHospitals => hospitals.isNotEmpty;
 
-  TenantOption get activeTenant => tenants.firstWhere(
-    (t) => t.id == activeTenantId,
-    orElse: () => tenants.first,
-  );
+  TenantOption get activeTenant {
+    if (tenants.isEmpty) return emptyTenant;
+    return tenants.firstWhere(
+      (t) => t.id == activeTenantId,
+      orElse: () => tenants.first,
+    );
+  }
 
-  HospitalOption get activeHospital => hospitals.firstWhere(
-    (h) => h.id == activeHospitalId,
-    orElse: () => hospitals.first,
-  );
+  HospitalOption get activeHospital {
+    if (hospitals.isEmpty) return emptyHospital;
+    return hospitals.firstWhere(
+      (h) => h.id == activeHospitalId,
+      orElse: () => hospitals.first,
+    );
+  }
 
   /// Only Super Admins may view hospitals outside their assigned scope.
   List<HospitalOption> get scopedHospitals => isSuperAdmin
@@ -155,70 +190,6 @@ class AppContextState {
 /// Manages active tenant/hospital switching, RBAC permissions, theme mode,
 /// EN/BN locale, local profile state, and offline sync queue counters.
 class AppContextNotifier extends Notifier<AppContextState> {
-  static const List<TenantOption> _defaultTenants = <TenantOption>[
-    TenantOption(
-      id: '11111111-1111-4111-8111-111111111111',
-      slug: 'helpster-care-bd',
-      name: 'Helpster Care Bangladesh',
-      aiQuotaMonthly: 10000,
-      aiCallsUsed: 248,
-      storageQuotaMb: 10240,
-      storageUsedMb: 812,
-    ),
-    TenantOption(
-      id: '22222222-2222-4222-8222-222222222222',
-      slug: 'helpster-rural-missions',
-      name: 'Helpster Rural Missions',
-      aiQuotaMonthly: 5000,
-      aiCallsUsed: 96,
-      storageQuotaMb: 5120,
-      storageUsedMb: 310,
-    ),
-  ];
-
-  static const List<HospitalOption> _defaultHospitals = <HospitalOption>[
-    HospitalOption(
-      id: 'hosp-dhaka-01',
-      tenantId: '11111111-1111-4111-8111-111111111111',
-      code: 'DMCH',
-      name: 'Dhaka Medical Charity Wing',
-      division: 'Dhaka',
-      totalBeds: 48,
-      occupiedBeds: 36,
-      openIcuBeds: 3,
-    ),
-    HospitalOption(
-      id: 'hosp-ctg-02',
-      tenantId: '11111111-1111-4111-8111-111111111111',
-      code: 'CMCH',
-      name: 'Chattogram Maritime Care Hospital',
-      division: 'Chattogram',
-      totalBeds: 36,
-      occupiedBeds: 24,
-      openIcuBeds: 4,
-    ),
-    HospitalOption(
-      id: 'hosp-sylhet-03',
-      tenantId: '11111111-1111-4111-8111-111111111111',
-      code: 'SMCH',
-      name: 'Sylhet Tea-Belt Outreach Hospital',
-      division: 'Sylhet',
-      totalBeds: 28,
-      occupiedBeds: 19,
-      openIcuBeds: 2,
-    ),
-    HospitalOption(
-      id: 'hosp-rajshahi-04',
-      tenantId: '22222222-2222-4222-8222-222222222222',
-      code: 'RMCH',
-      name: 'Rajshahi North Relief Clinic',
-      division: 'Rajshahi',
-      totalBeds: 24,
-      occupiedBeds: 14,
-      openIcuBeds: 2,
-    ),
-  ];
-
   static const Set<String> _allPermissions = <String>{
     'dashboard.view',
     'patient.create',
@@ -267,6 +238,7 @@ class AppContextNotifier extends Notifier<AppContextState> {
           'patient.assign',
           'patient.export',
           'hospital.view',
+          'hospital.create',
           'hospital.update',
           'doctor.assign',
           'document.upload',
@@ -351,19 +323,75 @@ class AppContextNotifier extends Notifier<AppContextState> {
           'audit.view',
         };
       default:
-        return const <String>{'dashboard.view', 'patient.read', 'hospital.view'};
+        return const <String>{};
     }
   }
 
   @override
   AppContextState build() {
     return const AppContextState(
-      tenants: _defaultTenants,
-      activeTenantId: '11111111-1111-4111-8111-111111111111',
-      hospitals: _defaultHospitals,
-      activeHospitalId: 'hosp-dhaka-01',
-      activeRoleCode: 'SUPER_ADMIN',
-      grantedPermissions: _allPermissions,
+      tenants: <TenantOption>[],
+      activeTenantId: '',
+      hospitals: <HospitalOption>[],
+      activeHospitalId: '',
+      activeRoleCode: '',
+      grantedPermissions: <String>{},
+    );
+  }
+
+  /// Hydrates workspace identity from a live authenticated Supabase [User].
+  void syncFromAuthenticatedUser(
+    User user, {
+    String? roleCode,
+    List<TenantOption>? tenants,
+    List<HospitalOption>? hospitals,
+  }) {
+    final effectiveRole = (roleCode != null && roleCode.trim().isNotEmpty)
+        ? roleCode.toUpperCase()
+        : (state.activeRoleCode.isNotEmpty ? state.activeRoleCode : 'ADMIN');
+    final nextTenants = tenants ?? state.tenants;
+    final nextHospitals = hospitals ?? state.hospitals;
+
+    state = state.copyWith(
+      profileFullName: user.fullName,
+      profileEmail: user.email ?? '',
+      profilePhone: user.profilePhone ?? '',
+      activeRoleCode: effectiveRole,
+      grantedPermissions: permissionsForRole(effectiveRole),
+      tenants: nextTenants,
+      activeTenantId: nextTenants.isNotEmpty
+          ? (nextTenants.any((t) => t.id == state.activeTenantId)
+                ? state.activeTenantId
+                : nextTenants.first.id)
+          : '',
+      hospitals: nextHospitals,
+      activeHospitalId: nextHospitals.isNotEmpty
+          ? (nextHospitals.any((h) => h.id == state.activeHospitalId)
+                ? state.activeHospitalId
+                : nextHospitals.first.id)
+          : '',
+    );
+  }
+
+  void setTenants(List<TenantOption> tenants) {
+    state = state.copyWith(
+      tenants: tenants,
+      activeTenantId: tenants.isNotEmpty
+          ? (tenants.any((t) => t.id == state.activeTenantId)
+                ? state.activeTenantId
+                : tenants.first.id)
+          : '',
+    );
+  }
+
+  void setHospitals(List<HospitalOption> hospitals) {
+    state = state.copyWith(
+      hospitals: hospitals,
+      activeHospitalId: hospitals.isNotEmpty
+          ? (hospitals.any((h) => h.id == state.activeHospitalId)
+                ? state.activeHospitalId
+                : hospitals.first.id)
+          : '',
     );
   }
 
@@ -382,6 +410,7 @@ class AppContextNotifier extends Notifier<AppContextState> {
 
   void switchHospital(String hospitalId) {
     if (!state.isSuperAdmin && hospitalId != state.activeHospitalId) return;
+    if (state.hospitals.isEmpty) return;
     final hosp = state.hospitals.firstWhere(
       (h) => h.id == hospitalId,
       orElse: () => state.activeHospital,
@@ -448,22 +477,22 @@ class AppContextNotifier extends Notifier<AppContextState> {
     );
   }
 
-  /// Clears user-specific state on sign-out or account deletion to prevent
-  /// cross-user / cross-tenant data leakage (Play Security & Flutter Check I).
+  /// Clears ALL user-specific state on sign-out or account deletion so no
+  /// fallback "Helpster Staff" or stale tenant/hospital data ever remains.
   void resetOnSignOut() {
     state = AppContextState(
-      tenants: _defaultTenants,
-      activeTenantId: _defaultTenants.first.id,
-      hospitals: _defaultHospitals,
-      activeHospitalId: _defaultHospitals.first.id,
-      activeRoleCode: 'VOLUNTEER',
-      grantedPermissions: permissionsForRole('VOLUNTEER'),
+      tenants: const <TenantOption>[],
+      activeTenantId: '',
+      hospitals: const <HospitalOption>[],
+      activeHospitalId: '',
+      activeRoleCode: '',
+      grantedPermissions: const <String>{},
       themeMode: state.themeMode,
       locale: state.locale,
       isOffline: false,
       pendingSyncCount: 0,
       biometricEnabled: false,
-      profileFullName: 'Helpster Staff',
+      profileFullName: '',
       profileEmail: '',
       profilePhone: '',
       localAvatarPath: null,

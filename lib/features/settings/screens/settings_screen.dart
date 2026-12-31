@@ -7,7 +7,14 @@ import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/theme_extensions.dart';
 import 'package:helpster_care/core/services/auth_service.dart';
 import 'package:helpster_care/core/services/tenant_context_provider.dart';
+import 'package:helpster_care/features/authentication/controllers/auth_controller.dart';
+import 'package:helpster_care/features/dashboard/providers/dashboard_provider.dart';
+import 'package:helpster_care/features/document_studio/controllers/document_studio_controller.dart';
+import 'package:helpster_care/features/hospitals/providers/hospital_list_provider.dart';
+import 'package:helpster_care/features/patients/providers/patient_list_provider.dart';
+import 'package:helpster_care/features/payments/controllers/payment_controller.dart';
 import 'package:helpster_care/features/settings/providers/settings_providers.dart';
+import 'package:helpster_care/features/staff_chat/controllers/staff_chat_controller.dart';
 import 'package:helpster_care/shared/widgets/confirm_dialog.dart';
 import 'package:helpster_care/shared/widgets/glowing_theme_toggle.dart';
 
@@ -33,11 +40,9 @@ class SettingsScreen extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
     final isBn = appCtx.isBangla;
 
-    final displayName = currentUser?.fullName ?? appCtx.profileFullName;
-    final displayEmail = currentUser?.email ??
-        (appCtx.profileEmail.isNotEmpty
-            ? appCtx.profileEmail
-            : 'Offline Workspace Session');
+    final displayName = currentUser?.fullName ??
+        (appCtx.profileFullName.isNotEmpty ? appCtx.profileFullName : 'Account');
+    final displayEmail = currentUser?.email ?? appCtx.profileEmail;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -485,6 +490,19 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _clearWorkspaceCaches(WidgetRef ref) async {
+    ref.read(authControllerProvider.notifier).resetState();
+    ref.read(appContextProvider.notifier).resetOnSignOut();
+    ref.read(settingsProvider.notifier).resetDefaults();
+    ref.invalidate(hospitalRepositoryProvider);
+    ref.invalidate(hospitalListControllerProvider);
+    ref.invalidate(dashboardControllerProvider);
+    ref.invalidate(patientListControllerProvider);
+    ref.invalidate(documentStudioProvider);
+    ref.invalidate(paymentsProvider);
+    ref.invalidate(staffChatProvider);
+  }
+
   Future<void> _handleLogout(
     BuildContext context,
     WidgetRef ref, {
@@ -507,7 +525,7 @@ class SettingsScreen extends ConsumerWidget {
     } else {
       await authService.signOut();
     }
-    ref.read(appContextProvider.notifier).resetOnSignOut();
+    await _clearWorkspaceCaches(ref);
     if (context.mounted) {
       context.go('/login');
     }
@@ -531,8 +549,7 @@ class SettingsScreen extends ConsumerWidget {
 
     final result =
         await ref.read(authServiceProvider).requestAccountDeletion();
-    ref.read(appContextProvider.notifier).resetOnSignOut();
-    ref.read(settingsProvider.notifier).resetDefaults();
+    await _clearWorkspaceCaches(ref);
 
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

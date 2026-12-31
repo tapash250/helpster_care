@@ -8,36 +8,7 @@ class TreatmentRepository {
 
   final SupabaseClient? _client;
 
-  final List<Map<String, dynamic>> _offlineTreatments = <Map<String, dynamic>>[
-    <String, dynamic>{
-      'id': 'trt-offline-1',
-      'patient_id': 'pat-offline-1',
-      'treatment_type': 'SURGICAL',
-      'diagnosis': 'Atrial Septal Defect (Secundum)',
-      'status': 'ACTIVE',
-      'expected_outcome': 'Full recovery following closure',
-      'created_at': DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
-      'patients': <String, dynamic>{
-        'full_name': 'Rahima Begum',
-        'patient_id': 'PAT-2026-000142',
-      },
-      'hospitals': <String, dynamic>{'name': 'Dhaka Medical College Hospital'},
-    },
-    <String, dynamic>{
-      'id': 'trt-offline-2',
-      'patient_id': 'pat-offline-2',
-      'treatment_type': 'CONSERVATIVE',
-      'diagnosis': 'Community-Acquired Pneumonia',
-      'status': 'ACTIVE',
-      'expected_outcome': '7-day IV/oral antibiotic course per Bangladesh STG',
-      'created_at': DateTime.now().subtract(const Duration(days: 3)).toIso8601String(),
-      'patients': <String, dynamic>{
-        'full_name': 'Md. Karim Mia',
-        'patient_id': 'PAT-2026-000141',
-      },
-      'hospitals': <String, dynamic>{'name': 'Dhaka Medical College Hospital'},
-    },
-  ];
+  final List<Map<String, dynamic>> _offlineTreatments = <Map<String, dynamic>>[];
 
   bool get _canCallRemote =>
       _client != null && _client.auth.currentUser != null;

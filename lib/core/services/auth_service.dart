@@ -1,12 +1,14 @@
 /// Authentication service wrapping Supabase Auth & Android BiometricPrompt.
 ///
-/// All auth operations (sign in, sign up, sign out, sign out all devices,
-/// session management, account deletion, biometric verification) are
-/// centralized here. Widgets never call Supabase Auth directly
-/// (AGENTS.md §46–§48).
+/// All auth operations (sign in, sign up, email verification resend, sign out,
+/// sign out all devices, session management, account deletion, biometric
+/// verification) are centralized here. Widgets never call Supabase Auth
+/// directly (AGENTS.md §46–§48).
 library;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show ChangeNotifier, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -24,8 +26,7 @@ extension SupabaseUserDisplayX on User {
       email ??
       'User';
 
-  String? get profilePhone =>
-      (userMetadata?['phone'] as String?) ?? phone;
+  String? get profilePhone => (userMetadata?['phone'] as String?) ?? phone;
 
   DateTime? get lastLogin =>
       lastSignInAt != null ? DateTime.tryParse(lastSignInAt!) : null;
@@ -93,24 +94,56 @@ class AuthService {
   final FlutterSecureStorage _secureStorage;
   final LocalAuthentication _localAuth;
 
+  final StreamController<AuthState> _manualEvents =
+      StreamController<AuthState>.broadcast();
+
   bool get isBackendReady => _supabase.isInitialized;
 
   GoTrueClient? get _authOrNull =>
       _supabase.isInitialized ? _supabase.auth : null;
 
-  /// Stream of auth state changes for Riverpod providers.
+  /// Whether a valid, non-expired authenticated user session currently exists.
+  bool get isAuthenticated => currentUser != null && currentSession != null;
+
+  /// Stream of auth state changes for Riverpod providers and router redirects.
   /// Safe to listen to even when offline / uninitialized.
   Stream<AuthState> get authStateChanges {
-    final auth = _authOrNull;
-    if (auth == null) {
-      return Stream<AuthState>.value(const AuthState.unauthenticated());
-    }
-    return auth.onAuthStateChange.map((event) {
-      if (event.session?.user != null) {
-        return AuthState.authenticated(event.session!.user);
+    final controller = StreamController<AuthState>.broadcast();
+    StreamSubscription<dynamic>? supaSub;
+    StreamSubscription<AuthState>? manualSub;
+
+    void emitCurrent() {
+      final user = currentUser;
+      final session = currentSession;
+      if (user != null && session != null) {
+        controller.add(AuthState.authenticated(user));
+      } else {
+        controller.add(const AuthState.unauthenticated());
       }
-      return const AuthState.unauthenticated();
-    });
+    }
+
+    controller.onListen = () {
+      emitCurrent();
+      final auth = _authOrNull;
+      if (auth != null) {
+        supaSub = auth.onAuthStateChange.listen((event) {
+          final user = event.session?.user;
+          if (user != null) {
+            controller.add(AuthState.authenticated(user));
+          } else {
+            controller.add(const AuthState.unauthenticated());
+          }
+        });
+      }
+      manualSub = _manualEvents.stream.listen(controller.add);
+    };
+
+    controller.onCancel = () async {
+      await supaSub?.cancel();
+      await manualSub?.cancel();
+    };
+
+    return controller.stream;
   }
 
   /// Current session user, or `null` when signed out / offline.
@@ -126,18 +159,33 @@ class AuthService {
     return session.isExpired;
   }
 
+  Future<GoTrueClient> _requireAuthClient() async {
+    if (!_supabase.isInitialized) {
+      await _supabase.ensureInitialized();
+    }
+    final auth = _authOrNull;
+    if (auth == null) {
+      throw const AuthException(
+        'Unable to connect to authentication server. Please check your internet connection and try again.',
+      );
+    }
+    return auth;
+  }
+
   /// Sign in with email and password.
   Future<AuthResponse> signInWithEmail({
     required String email,
     required String password,
-  }) {
-    final auth = _authOrNull;
-    if (auth == null) {
-      throw const AuthException(
-        'Cloud sign-in is offline. Continue in Offline Workspace or check your connection.',
-      );
+  }) async {
+    final auth = await _requireAuthClient();
+    final response = await auth.signInWithPassword(
+      email: email.trim(),
+      password: password,
+    );
+    if (response.session != null && response.user != null) {
+      _manualEvents.add(AuthState.authenticated(response.user!));
     }
-    return auth.signInWithPassword(email: email, password: password);
+    return response;
   }
 
   /// Sign up with email and password.
@@ -145,18 +193,23 @@ class AuthService {
     required String email,
     required String password,
     Map<String, dynamic>? data,
-  }) {
-    final auth = _authOrNull;
-    if (auth == null) {
-      throw const AuthException(
-        'Account registration requires an active internet connection.',
-      );
-    }
-    return auth.signUp(
-      email: email,
+  }) async {
+    final auth = await _requireAuthClient();
+    final response = await auth.signUp(
+      email: email.trim(),
       password: password,
       data: data,
     );
+    if (response.session != null && response.user != null) {
+      _manualEvents.add(AuthState.authenticated(response.user!));
+    }
+    return response;
+  }
+
+  /// Resends the signup confirmation email when email verification is pending.
+  Future<void> resendConfirmationEmail(String email) async {
+    final auth = await _requireAuthClient();
+    await auth.resend(type: OtpType.signup, email: email.trim());
   }
 
   /// Sign out the current device session and wipe local secure cache.
@@ -167,6 +220,7 @@ class AuthService {
       // Ensure local credentials are wiped even if network signOut fails.
     }
     await _clearLocalAuthStorage();
+    _manualEvents.add(const AuthState.unauthenticated());
   }
 
   /// Sign out across all active devices (global session revocation).
@@ -174,20 +228,18 @@ class AuthService {
     try {
       await _authOrNull?.signOut(scope: SignOutScope.global);
     } catch (_) {
-      await _authOrNull?.signOut(scope: SignOutScope.local);
+      try {
+        await _authOrNull?.signOut(scope: SignOutScope.local);
+      } catch (_) {}
     }
     await _clearLocalAuthStorage();
+    _manualEvents.add(const AuthState.unauthenticated());
   }
 
   /// Send password reset email.
   Future<void> resetPassword(String email) async {
-    final auth = _authOrNull;
-    if (auth == null) {
-      throw const AuthException(
-        'Password reset requires an active internet connection.',
-      );
-    }
-    await auth.resetPasswordForEmail(email);
+    final auth = await _requireAuthClient();
+    await auth.resetPasswordForEmail(email.trim());
   }
 
   /// Update user profile attributes.
@@ -199,40 +251,74 @@ class AuthService {
     return auth.updateUser(attributes);
   }
 
+  /// Fetches the authenticated user's primary RBAC role code from Supabase
+  /// (`user_roles` -> `roles`), returning `null` if unavailable.
+  Future<String?> fetchUserRoleCode() async {
+    if (!_supabase.isInitialized) return null;
+    final uid = currentUser?.id;
+    if (uid == null) return null;
+    try {
+      final rows = await _supabase.client
+          .from('user_roles')
+          .select('roles(code)')
+          .eq('user_id', uid)
+          .eq('is_active', true)
+          .limit(1);
+      if (rows.isNotEmpty) {
+        final roleObj = rows.first['roles'];
+        if (roleObj is Map && roleObj['code'] is String) {
+          return roleObj['code'] as String;
+        }
+      }
+    } catch (_) {
+      // Non-fatal: caller falls back to default authenticated role.
+    }
+    return null;
+  }
+
   /// Requests full account & associated data deletion per Google Play
   /// User Data Policy (in-app deletion path).
   ///
-  /// Invokes the `delete-account` Supabase Edge Function when a live session
-  /// is active, clears all local secure storage, and signs out cleanly.
+  /// Tries the `delete_own_account` Supabase RPC first, falls back to the
+  /// `delete-account` Edge Function, clears all local secure storage &
+  /// SharedPreferences, and signs out completely.
   Future<AccountDeletionResult> requestAccountDeletion({
     String? reason,
   }) async {
     var remoteDeleted = false;
+    String? remoteWarning;
+
+    if (!_supabase.isInitialized) {
+      await _supabase.ensureInitialized();
+    }
     final hasLiveUser = _supabase.isInitialized && currentUser != null;
 
     if (hasLiveUser) {
+      // 1. Primary path: SECURITY DEFINER PostgreSQL RPC `delete_own_account`.
       try {
-        final response = await _supabase.client.functions.invoke(
-          'delete-account',
-          body: <String, dynamic>{
-            'confirmed': true,
-            if (reason != null && reason.trim().isNotEmpty)
-              'reason': reason.trim(),
-          },
-        );
-        if (response.status >= 200 && response.status < 300) {
-          remoteDeleted = true;
+        await _supabase.client.rpc<void>('delete_own_account');
+        remoteDeleted = true;
+      } catch (_) {
+        // 2. Secondary path: `delete-account` Supabase Edge Function.
+        try {
+          final response = await _supabase.client.functions.invoke(
+            'delete-account',
+            body: <String, dynamic>{
+              'confirmed': true,
+              if (reason != null && reason.trim().isNotEmpty)
+                'reason': reason.trim(),
+            },
+          );
+          if (response.status >= 200 && response.status < 300) {
+            remoteDeleted = true;
+          }
+        } catch (e) {
+          remoteWarning = AppErrorFormatter.toUserMessage(
+            e,
+            fallback:
+                'Local session wiped. Complete cloud removal via the account deletion SQL RPC or portal if needed.',
+          );
         }
-      } catch (e) {
-        // Still wipe local credentials/session and inform user if server deletion
-        // needs completion via the web deletion portal.
-        await signOut();
-        return AccountDeletionResult(
-          success: true,
-          remoteDeleted: false,
-          message:
-              'Local account data and session cleared. ${AppErrorFormatter.toUserMessage(e, fallback: 'If your cloud account was not reached, complete deletion via our web deletion portal.')}',
-        );
       }
     }
 
@@ -242,7 +328,8 @@ class AuthService {
       remoteDeleted: remoteDeleted,
       message: remoteDeleted
           ? 'Your account and associated personal data have been permanently deleted.'
-          : 'All local session data and cached workspace preferences have been erased.',
+          : (remoteWarning ??
+              'Your local session and cached device data have been erased. Please sign in or create a new account.'),
     );
   }
 
@@ -266,21 +353,38 @@ class AuthService {
     try {
       final available = await isBiometricAvailable();
       if (!available) return false;
-      return await _localAuth.authenticate(
-        localizedReason: reason,
-      );
+      return await _localAuth.authenticate(localizedReason: reason);
     } catch (_) {
       return false;
     }
   }
 
   Future<void> _clearLocalAuthStorage() async {
-    if (kIsWeb) return;
-    try {
-      await _secureStorage.deleteAll();
-    } catch (_) {
-      // Ignore secure storage errors in headless test environments.
+    if (!kIsWeb) {
+      try {
+        await _secureStorage.deleteAll();
+      } catch (_) {
+        // Ignore secure storage errors in headless test environments.
+      }
     }
+  }
+}
+
+/// ChangeNotifier bridge that triggers GoRouter redirects whenever auth state
+/// changes (sign in, sign out, session restore, or account deletion).
+class AuthRouterRefreshNotifier extends ChangeNotifier {
+  AuthRouterRefreshNotifier(AuthService authService) {
+    _sub = authService.authStateChanges.listen((_) {
+      notifyListeners();
+    });
+  }
+
+  late final StreamSubscription<AuthState> _sub;
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
   }
 }
 
@@ -302,4 +406,13 @@ final currentUserProvider = Provider<User?>((ref) {
   ref.watch(authStateProvider);
   final authService = ref.watch(authServiceProvider);
   return authService.currentUser;
+});
+
+/// ChangeNotifier listened to by GoRouter so route guards re-evaluate
+/// immediately on sign-in, sign-out, or account deletion.
+final authRouterRefreshProvider = Provider<AuthRouterRefreshNotifier>((ref) {
+  final authService = ref.watch(authServiceProvider);
+  final notifier = AuthRouterRefreshNotifier(authService);
+  ref.onDispose(notifier.dispose);
+  return notifier;
 });

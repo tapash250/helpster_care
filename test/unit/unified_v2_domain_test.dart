@@ -11,6 +11,21 @@ import 'package:helpster_care/features/staff_chat/controllers/staff_chat_control
 
 void main() {
   group('Helpster Care v2.0.0 — Document Studio & Bangladesh Payments', () {
+    test('starts with zero mock invoices, reports, certificates, prescriptions, and payments', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final studio = container.read(documentStudioProvider);
+      expect(studio.invoices, isEmpty);
+      expect(studio.reports, isEmpty);
+      expect(studio.certificates, isEmpty);
+      expect(studio.prescriptions, isEmpty);
+      expect(studio.templates, isNotEmpty); // UI templates preserved
+
+      final receipts = container.read(paymentsProvider);
+      expect(receipts, isEmpty);
+    });
+
     test(
       'calculates cash tendered change accurately and rejects short tender',
       () {
@@ -31,6 +46,8 @@ void main() {
       () async {
         final container = ProviderContainer();
         addTearDown(container.dispose);
+
+        container.read(appContextProvider.notifier).setActiveRole('ADMIN');
 
         final studioCtrl = container.read(documentStudioProvider.notifier);
         final inv = studioCtrl.createInvoice(
@@ -84,7 +101,7 @@ void main() {
       const exporter = OfflineDocumentExportService();
       const unverified = BangladeshPrescription(
         id: 'rx-test',
-        hospitalId: 'hosp-dhaka-01',
+        hospitalId: 'hosp-test-01',
         rxNumber: 'RX-2026-9999',
         patientName: 'Test Patient',
         patientAge: 35,
@@ -111,7 +128,7 @@ void main() {
       expect(
         () => exporter.buildPrescriptionPdf(
           prescription: unverified,
-          hospitalName: 'Dhaka Medical Charity Wing',
+          hospitalName: 'Test Charity Hospital',
         ),
         throwsStateError,
       );
@@ -119,38 +136,66 @@ void main() {
       final verifiedBytes = await exporter.buildPrescriptionPdf(
         prescription: unverified.copyWith(
           clinicianVerified: true,
-          verifiedByDoctor: 'Dr. Tapash Paul',
+          verifiedByDoctor: 'Dr. Test Clinician',
         ),
-        hospitalName: 'Dhaka Medical Charity Wing',
+        hospitalName: 'Test Charity Hospital',
       );
       expect(verifiedBytes.length, greaterThan(500));
     });
   });
 
   group('Helpster Care v2.0.0 — Hospital-Isolated Staff Chat', () {
-    test('non-Super-Admin staff can only see & message their own hospital', () {
+    test('starts with zero mock staff/threads and enforces hospital isolation', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      container
-          .read(appContextProvider.notifier)
-          .setActiveRole(
-            'DOCTOR',
-            permissions: const <String>{'chat.view', 'chat.send'},
-          );
-      container
-          .read(appContextProvider.notifier)
-          .switchHospital('hosp-dhaka-01');
+      final initialChat = container.read(staffChatProvider);
+      expect(initialChat.staffDirectory, isEmpty);
+      expect(initialChat.threads, isEmpty);
+      expect(initialChat.messagesByThread, isEmpty);
+
+      final ctxCtrl = container.read(appContextProvider.notifier);
+      ctxCtrl.setHospitals(const <HospitalOption>[
+        HospitalOption(
+          id: 'hosp-1',
+          tenantId: 'tenant-1',
+          code: 'H1',
+          name: 'Hospital One',
+          division: 'Dhaka',
+          totalBeds: 10,
+          occupiedBeds: 2,
+          openIcuBeds: 1,
+        ),
+        HospitalOption(
+          id: 'hosp-2',
+          tenantId: 'tenant-1',
+          code: 'H2',
+          name: 'Hospital Two',
+          division: 'Sylhet',
+          totalBeds: 10,
+          occupiedBeds: 2,
+          openIcuBeds: 1,
+        ),
+      ]);
+      ctxCtrl.setActiveRole('SUPER_ADMIN');
+      ctxCtrl.switchHospital('hosp-2');
 
       final chatCtrl = container.read(staffChatProvider.notifier);
-      final threads = chatCtrl.getScopedThreads();
-      expect(threads.every((t) => t.hospitalId == 'hosp-dhaka-01'), isTrue);
+      final h2Thread = chatCtrl.createHospitalGroup(
+        title: 'H2 Rounds',
+        memberNames: const <String>['Clinician B'],
+      );
 
-      final staff = chatCtrl.getScopedStaffDirectory();
-      expect(staff.every((s) => s.hospitalId == 'hosp-dhaka-01'), isTrue);
+      // Switch to non-super-admin Doctor locked to hosp-1.
+      ctxCtrl.switchHospital('hosp-1');
+      ctxCtrl.setActiveRole(
+        'DOCTOR',
+        permissions: const <String>{'chat.view', 'chat.send'},
+      );
 
-      // Attempting to open another hospital's thread must throw StateError.
-      expect(() => chatCtrl.openThread('thr-ctg-grp'), throwsStateError);
+      final scopedThreads = chatCtrl.getScopedThreads();
+      expect(scopedThreads.every((t) => t.hospitalId == 'hosp-1'), isTrue);
+      expect(() => chatCtrl.openThread(h2Thread.id), throwsStateError);
     });
   });
 

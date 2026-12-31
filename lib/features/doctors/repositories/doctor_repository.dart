@@ -32,48 +32,13 @@ class DoctorProfile {
 }
 
 class DoctorRepository {
-  static const List<DoctorProfile> _seed = <DoctorProfile>[
-    DoctorProfile(
-      id: 'doc-01',
-      hospitalId: 'hosp-dhaka-01',
-      fullName: 'Dr. Tapash Paul',
-      bmdcRegNo: 'BMDC-A-54821',
-      specialty: 'General & Laparoscopic Surgery',
-      qualification: 'MBBS, FCPS (Surgery)',
-      department: 'Surgery',
-      activePatients: 14,
-    ),
-    DoctorProfile(
-      id: 'doc-02',
-      hospitalId: 'hosp-dhaka-01',
-      fullName: 'Dr. Farhana Rahman',
-      bmdcRegNo: 'BMDC-A-61204',
-      specialty: 'Pediatric Cardiology',
-      qualification: 'MBBS, MD (Pediatrics)',
-      department: 'Pediatrics',
-      activePatients: 11,
-    ),
-    DoctorProfile(
-      id: 'doc-03',
-      hospitalId: 'hosp-ctg-02',
-      fullName: 'Dr. Kamrul Hasan',
-      bmdcRegNo: 'BMDC-A-49312',
-      specialty: 'Orthopedic Trauma',
-      qualification: 'MBBS, MS (Ortho)',
-      department: 'Orthopedics',
-      activePatients: 9,
-    ),
-    DoctorProfile(
-      id: 'doc-04',
-      hospitalId: 'hosp-sylhet-03',
-      fullName: 'Dr. Nusrat Jahan',
-      bmdcRegNo: 'BMDC-A-67910',
-      specialty: 'Internal Medicine',
-      qualification: 'MBBS, FCPS (Medicine)',
-      department: 'Medicine',
-      activePatients: 8,
-    ),
-  ];
+  final List<DoctorProfile> _doctors = <DoctorProfile>[];
+
+  void setDoctors(List<DoctorProfile> doctors) {
+    _doctors
+      ..clear()
+      ..addAll(doctors);
+  }
 
   List<DoctorProfile> getScopedDoctors({
     required String hospitalId,
@@ -81,8 +46,10 @@ class DoctorRepository {
     String query = '',
   }) {
     final q = query.trim().toLowerCase();
-    return _seed.where((d) {
-      if (!isSuperAdmin && d.hospitalId != hospitalId) return false;
+    return _doctors.where((d) {
+      if (!isSuperAdmin && hospitalId.isNotEmpty && d.hospitalId != hospitalId) {
+        return false;
+      }
       if (q.isEmpty) return true;
       return d.fullName.toLowerCase().contains(q) ||
           d.specialty.toLowerCase().contains(q) ||

@@ -33,47 +33,8 @@ class MedicalVaultDocument {
 }
 
 final medicalVaultProvider = Provider<List<MedicalVaultDocument>>((ref) {
-  final ctx = ref.watch(appContextProvider);
-  const docs = <MedicalVaultDocument>[
-    MedicalVaultDocument(
-      id: 'doc-v1',
-      hospitalId: 'hosp-dhaka-01',
-      patientCode: 'PAT-2026-000101',
-      category: 'RADIOLOGY',
-      title: 'Abdominal Ultrasound & Pre-Op Imaging',
-      mimeType: 'application/pdf',
-      sizeLabel: '1.8 MB',
-      storagePath: 'Storage/helpster-care-bd/patients/PAT-2026-000101/radiology/a4f1c9.pdf',
-      ocrVerified: true,
-    ),
-    MedicalVaultDocument(
-      id: 'doc-v2',
-      hospitalId: 'hosp-dhaka-01',
-      patientCode: 'PAT-2026-000101',
-      category: 'CONSENT',
-      title: 'Signed Surgical Informed Consent',
-      mimeType: 'image/webp',
-      sizeLabel: '420 KB',
-      storagePath: 'Storage/helpster-care-bd/patients/PAT-2026-000101/consent/9be201.webp',
-      ocrVerified: true,
-    ),
-    MedicalVaultDocument(
-      id: 'doc-v3',
-      hospitalId: 'hosp-ctg-02',
-      patientCode: 'PAT-2026-000108',
-      category: 'LAB_REPORT',
-      title: 'CBC, Serum Creatinine & HbA1c Panel',
-      mimeType: 'application/pdf',
-      sizeLabel: '640 KB',
-      storagePath:
-          'Storage/helpster-care-bd/patients/PAT-2026-000108/lab/7c20aa.pdf',
-      ocrVerified: false,
-    ),
-  ];
-
-  return ctx.isSuperAdmin
-      ? docs
-      : docs.where((d) => d.hospitalId == ctx.activeHospitalId).toList();
+  ref.watch(appContextProvider);
+  return const <MedicalVaultDocument>[];
 });
 
 /// Private Medical Document Vault screen (signed URL downloads only; metadata synced via PowerSync).

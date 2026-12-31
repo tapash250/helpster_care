@@ -9,73 +9,7 @@ import 'package:helpster_care/features/patients/models/patient_filter.dart';
 import 'package:helpster_care/shared/models/models.dart';
 
 class OfflinePatientLocalDatasource implements PatientLocalDatasource {
-  OfflinePatientLocalDatasource() {
-    final now = DateTime.now();
-    _patients.addAll(<Patient>[
-      Patient(
-        id: 'pat-offline-1',
-        patientId: 'PAT-2026-000142',
-        nationalId: '1988269123456',
-        fullName: 'Rahima Begum',
-        dateOfBirth: DateTime(1988, 5, 14),
-        gender: 'FEMALE',
-        bloodGroup: 'B+',
-        religion: 'Islam',
-        occupation: 'Homemaker',
-        status: 'ADMITTED',
-        hospitalId: 'hosp-dmch',
-        hospitalName: 'Dhaka Medical College Hospital',
-        createdAt: now.subtract(const Duration(days: 2)),
-        updatedAt: now.subtract(const Duration(hours: 3)),
-      ),
-      Patient(
-        id: 'pat-offline-2',
-        patientId: 'PAT-2026-000141',
-        nationalId: '1974159876543',
-        fullName: 'Md. Karim Mia',
-        dateOfBirth: DateTime(1974, 11, 2),
-        gender: 'MALE',
-        bloodGroup: 'O+',
-        religion: 'Islam',
-        occupation: 'Rickshaw Puller',
-        status: 'IN_TREATMENT',
-        hospitalId: 'hosp-dmch',
-        hospitalName: 'Dhaka Medical College Hospital',
-        createdAt: now.subtract(const Duration(days: 5)),
-        updatedAt: now.subtract(const Duration(hours: 7)),
-      ),
-      Patient(
-        id: 'pat-offline-3',
-        patientId: 'PAT-2026-000140',
-        fullName: 'Fatema Akter',
-        dateOfBirth: DateTime(2019, 3, 21),
-        gender: 'FEMALE',
-        bloodGroup: 'A+',
-        religion: 'Islam',
-        occupation: 'Child',
-        status: 'APPROVED',
-        hospitalId: 'hosp-cmch',
-        hospitalName: 'Chittagong Medical College Hospital',
-        createdAt: now.subtract(const Duration(days: 8)),
-        updatedAt: now.subtract(const Duration(days: 1)),
-      ),
-      Patient(
-        id: 'pat-offline-4',
-        patientId: 'PAT-2026-000139',
-        fullName: 'Rafiqul Islam',
-        dateOfBirth: DateTime(1965, 8, 9),
-        gender: 'MALE',
-        bloodGroup: 'AB+',
-        religion: 'Islam',
-        occupation: 'Farmer',
-        status: 'FOLLOWUP',
-        hospitalId: 'hosp-somch',
-        hospitalName: 'Sylhet MAG Osmani Medical College',
-        createdAt: now.subtract(const Duration(days: 14)),
-        updatedAt: now.subtract(const Duration(days: 2)),
-      ),
-    ]);
-  }
+  OfflinePatientLocalDatasource();
 
   final List<Patient> _patients = <Patient>[];
   final Map<String, List<PatientContact>> _contacts = {};

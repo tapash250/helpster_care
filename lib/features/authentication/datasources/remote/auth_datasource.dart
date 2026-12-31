@@ -43,10 +43,18 @@ class AuthRemoteDataSource {
     );
   }
 
+  /// Resend signup confirmation email.
+  Future<void> resendConfirmationEmail(String email) {
+    return _authService.resendConfirmationEmail(email);
+  }
+
   /// Send a password reset email to [email].
   Future<void> resetPassword(String email) {
     return _authService.resetPassword(email);
   }
+
+  /// Fetches the authenticated user's DB role code.
+  Future<String?> fetchUserRoleCode() => _authService.fetchUserRoleCode();
 
   /// Sign out the current user.
   Future<void> signOut() {

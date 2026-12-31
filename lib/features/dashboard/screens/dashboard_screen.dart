@@ -54,23 +54,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final effectiveMetrics = metrics ??
-        const DashboardMetrics(
-          totalPatients: 142,
-          activeTreatments: 38,
-          pendingApprovals: 9,
-          todaySurgeries: 4,
-          recentFollowups: 17,
-          hospitalCount: 3,
-          departmentCount: 14,
-          availableBeds: 28,
-          occupiedBeds: 52,
-          totalBeds: 80,
-          treatmentsByType: <String, int>{
-            'CONSERVATIVE': 20,
-            'SURGICAL': 18,
-          },
-        );
+    final effectiveMetrics = metrics ?? const DashboardMetrics();
 
     final filteredPatients = _filterPatients(patients, appCtx);
     final spotlightPatient = _resolveSpotlight(filteredPatients, patients);
@@ -117,7 +101,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             const SizedBox(height: 14),
 
             // 5. Monthly Care Outcomes (6-month striped capsule chart)
-            _buildOutcomesCard(context, semantic, isBn),
+            _buildOutcomesCard(context, semantic, effectiveMetrics, isBn),
             const SizedBox(height: 14),
 
             // 6. Helpster Care v2.0.0 Enterprise Quick Suite
@@ -437,27 +421,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
           const SizedBox(height: 14),
 
-          // Bottom clinicians stack + Next OT pill
+          // Bottom workspace summary + OT Schedule shortcut
           Row(
             children: [
-              const SizedBox(
-                width: 84,
-                height: 28,
-                child: Stack(
-                  children: [
-                    _MiniAvatar(left: 0, label: 'TR', bg: Color(0xFF0E7C7B)),
-                    _MiniAvatar(left: 19, label: 'NS', bg: Color(0xFF1D4ED8)),
-                    _MiniAvatar(left: 38, label: 'MA', bg: Color(0xFF15803D)),
-                    _MiniAvatar(left: 57, label: '+4', bg: Color(0xFF1F4B47)),
-                  ],
-                ),
+              const Icon(
+                Icons.verified_user_outlined,
+                size: 16,
+                color: Color(0xFF5EEAD4),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  appCtx.isSuperAdmin
-                      ? (isBn ? '৭ জন চিকিৎসক সক্রিয়' : '7 clinicians active')
-                      : (isBn ? 'হাসপাতাল টিম সক্রিয়' : 'Hospital team active'),
+                  appCtx.profileFullName.isNotEmpty
+                      ? appCtx.profileFullName
+                      : (isBn ? 'সুরক্ষিত ক্লিনিক্যাল সেশন' : 'Verified Clinical Session'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -490,7 +467,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        isBn ? 'পরবর্তী · OT 10:30' : 'Next · OT 10:30',
+                        isBn ? 'ওটি সময়সূচী' : 'OT Schedule',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10.5,
@@ -515,8 +492,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     bool isBn,
   ) {
     final occPct = (metrics.occupancyRate * 100).clamp(0, 100);
-    final cons = metrics.treatmentsByType['CONSERVATIVE'] ?? 20;
-    final surg = metrics.treatmentsByType['SURGICAL'] ?? 18;
+    final cons = metrics.treatmentsByType['CONSERVATIVE'] ?? 0;
+    final surg = metrics.treatmentsByType['SURGICAL'] ?? 0;
+    final patientProgress = metrics.totalPatients == 0
+        ? 0.0
+        : (metrics.activeTreatments / metrics.totalPatients).clamp(0.05, 1.0);
+    final treatmentProgress = metrics.activeTreatments == 0
+        ? 0.0
+        : (metrics.activeTreatments / (metrics.totalPatients > 0 ? metrics.totalPatients : 1))
+            .clamp(0.05, 1.0);
+    final occupancyProgress =
+        metrics.totalBeds == 0 ? 0.0 : (occPct / 100).clamp(0.05, 1.0);
+    final approvalProgress = metrics.pendingApprovals == 0
+        ? 0.0
+        : (metrics.pendingApprovals / 12.0).clamp(0.05, 1.0);
 
     return Column(
       children: [
@@ -529,8 +518,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 sub: isBn
                     ? '${metrics.activeTreatments}টি সক্রিয় কেস'
                     : '${metrics.activeTreatments} active cases',
-                tag: appCtx.isSuperAdmin ? '+12%' : 'SCOPED',
-                progress: 0.84,
+                tag: appCtx.isSuperAdmin ? 'ALL' : 'SCOPED',
+                progress: patientProgress,
                 start: const Color(0xFF072927),
                 end: const Color(0xFF0D3F3B),
                 border: const Color(0xFF1D625C),
@@ -550,7 +539,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ? '$cons কনজ · $surg সার্জ'
                     : '$cons cons · $surg surg',
                 tag: 'LIVE',
-                progress: 0.72,
+                progress: treatmentProgress,
                 start: const Color(0xFF072D1F),
                 end: const Color(0xFF0F4B32),
                 border: const Color(0xFF1C6B47),
@@ -572,8 +561,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 bigValue: '${occPct.toStringAsFixed(1)}%',
                 sub:
                     '${metrics.occupiedBeds}/${metrics.totalBeds} · ${metrics.availableBeds} free',
-                tag: '${appCtx.scopedHospitals.length} HOSP',
-                progress: (occPct / 100).clamp(0.1, 1.0),
+                tag: '${metrics.hospitalCount} HOSP',
+                progress: occupancyProgress,
                 start: const Color(0xFF0E1F36),
                 end: const Color(0xFF173459),
                 border: const Color(0xFF2A5084),
@@ -591,7 +580,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 bigValue: '${metrics.pendingApprovals}',
                 sub: isBn ? 'জরুরি পর্যালোচনা' : 'Urgent RBAC review',
                 tag: isBn ? 'অনুমতি' : 'RBAC',
-                progress: (metrics.pendingApprovals / 12.0).clamp(0.2, 1.0),
+                progress: approvalProgress,
                 start: const Color(0xFF2D1B08),
                 end: const Color(0xFF4A2D0D),
                 border: const Color(0xFF734918),
@@ -798,7 +787,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Dr. Tapash Paul',
+                        appCtx.profileFullName.isNotEmpty
+                            ? appCtx.profileFullName
+                            : (isBn ? 'দায়িত্বপ্রাপ্ত চিকিৎসক' : 'Assigned Clinician'),
                         style: TextStyle(
                           color: semantic.ink,
                           fontSize: 12.5,
@@ -1068,8 +1059,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget _buildOutcomesCard(
     BuildContext context,
     HelpsterColors semantic,
+    DashboardMetrics metrics,
     bool isBn,
   ) {
+    final chartData = metrics.surgeriesByDay
+        .asMap()
+        .entries
+        .map(
+          (e) => StripedBarDatum(
+            label: e.value.day.length >= 10
+                ? e.value.day.substring(5)
+                : e.value.day,
+            value: e.value.count.toDouble(),
+            highlighted: e.key == metrics.surgeriesByDay.length - 1,
+          ),
+        )
+        .toList();
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1081,7 +1087,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _PrototypeSectionHeader(
-            title: isBn ? 'মাসিক চিকিৎসা ফলাফল' : 'Monthly Care Outcomes',
+            title: isBn ? 'চিকিৎসা ফলাফল' : 'Clinical Care Outcomes',
             subtitle: isBn
                 ? 'গত ৭ দিনের সফল কেস ও ওটি অগ্রগতি'
                 : '7-day clinical throughput & recovery trend',
@@ -1089,20 +1095,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             onAction: () => context.go('/analytics'),
           ),
           const SizedBox(height: 12),
-          const StripedCapsuleChart(
-            data: <StripedBarDatum>[
-              StripedBarDatum(label: 'Jul', value: 24),
-              StripedBarDatum(label: 'Aug', value: 31),
-              StripedBarDatum(label: 'Sep', value: 28),
-              StripedBarDatum(label: 'Oct', value: 36),
-              StripedBarDatum(label: 'Nov', value: 33),
-              StripedBarDatum(
-                label: 'Dec',
-                value: 42,
-                highlighted: true,
+          if (chartData.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+              decoration: BoxDecoration(
+                color: semantic.subcard,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: semantic.borderSubtle),
               ),
-            ],
-          ),
+              child: Text(
+                isBn
+                    ? 'এখনো কোনো চিকিৎসার ফলাফল নথিভুক্ত হয়নি।'
+                    : 'No clinical outcomes recorded yet. Trend bars appear automatically as treatments are logged.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: semantic.muted, fontSize: 12.5),
+              ),
+            )
+          else
+            StripedCapsuleChart(data: chartData),
         ],
       ),
     );
@@ -1210,6 +1221,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     AppContextState appCtx,
     bool isBn,
   ) {
+    final hospitals = appCtx.scopedHospitals;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1229,99 +1241,80 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             onAction: () => context.go('/hospitals'),
           ),
           const SizedBox(height: 10),
-          ...appCtx.scopedHospitals.map((h) {
-            final pct = h.totalBeds > 0 ? h.occupiedBeds / h.totalBeds : 0.65;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: GlowingPressButton(
-                borderRadius: 14,
-                onTap: () => context.go('/hospitals'),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: semantic.subcard,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: semantic.borderSubtle),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              h.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+          if (hospitals.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+              decoration: BoxDecoration(
+                color: semantic.subcard,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: semantic.borderSubtle),
+              ),
+              child: Text(
+                isBn
+                    ? 'এখনো কোনো পার্টনার হাসপাতাল যোগ করা হয়নি। হাসপাতাল ট্যাব থেকে যোগ করুন।'
+                    : 'No partner hospitals added yet. Register your first facility from the Hospitals tab.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: semantic.muted, fontSize: 12.5),
+              ),
+            )
+          else
+            ...hospitals.map((h) {
+              final pct = h.totalBeds > 0 ? h.occupiedBeds / h.totalBeds : 0.0;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: GlowingPressButton(
+                  borderRadius: 14,
+                  onTap: () => context.go('/hospitals'),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: semantic.subcard,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: semantic.borderSubtle),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                h.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: semantic.ink,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${h.occupiedBeds}/${h.totalBeds}',
                               style: TextStyle(
-                                color: semantic.ink,
-                                fontSize: 13,
+                                color: semantic.muted,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ),
-                          Text(
-                            '${h.occupiedBeds}/${h.totalBeds}',
-                            style: TextStyle(
-                              color: semantic.muted,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      StripedProgressBar(
-                        progress: pct,
-                        height: 8,
-                        trackColor: semantic.stripeTrack,
-                        stripeColorA: const Color(0xFF14B8A6),
-                        stripeColorB: const Color(0xFF0E7C7B),
-                      ),
-                    ],
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        StripedProgressBar(
+                          progress: pct,
+                          height: 8,
+                          trackColor: semantic.stripeTrack,
+                          stripeColorA: const Color(0xFF14B8A6),
+                          stripeColorB: const Color(0xFF0E7C7B),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          }),
+              );
+            }),
         ],
-      ),
-    );
-  }
-}
-
-class _MiniAvatar extends StatelessWidget {
-  const _MiniAvatar({
-    required this.left,
-    required this.label,
-    required this.bg,
-  });
-
-  final double left;
-  final String label;
-  final Color bg;
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      left: left,
-      child: Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: bg,
-          shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFF062825), width: 2),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 9.5,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
       ),
     );
   }
