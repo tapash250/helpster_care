@@ -4,14 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:helpster_care/core/services/tenant_context_provider.dart';
+import 'package:helpster_care/l10n/app_localizations.dart';
 
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
 
 /// Root widget of Helpster Care v2.0.0.
 ///
-/// Wires GoRouter, Material 3 Light/Dark theme mode, and English/Bangla
-/// localization from [appContextProvider]. Contains zero business logic.
+/// Wires GoRouter, Material 3 Light/Dark theme mode, and generated English/Bangla
+/// [AppLocalizations] delegates from [appContextProvider].
 class HelpsterCareApp extends ConsumerWidget {
   const HelpsterCareApp({super.key});
 
@@ -27,11 +28,9 @@ class HelpsterCareApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: appCtx.themeMode,
       locale: appCtx.locale,
-      supportedLocales: const <Locale>[
-        Locale('en'),
-        Locale('bn'),
-      ],
+      supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],

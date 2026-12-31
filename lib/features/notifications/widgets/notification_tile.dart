@@ -35,8 +35,8 @@ class NotificationTile extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: AppSpacing.md),
-        color: Colors.red,
-        child: const Icon(Icons.delete_outline, color: Colors.white),
+        color: theme.colorScheme.error,
+        child: Icon(Icons.delete_outline, color: theme.colorScheme.onError),
       ),
       child: InkWell(
         onTap: onTap,
@@ -65,9 +65,9 @@ class NotificationTile extends StatelessWidget {
                   width: 8,
                   height: 8,
                   margin: const EdgeInsets.only(top: 6, right: AppSpacing.sm),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.blue,
+                    color: theme.colorScheme.primary,
                   ),
                 ),
 

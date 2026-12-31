@@ -1,7 +1,9 @@
 import 'package:go_router/go_router.dart';
-import 'package:helpster_care/features/hospitals/screens/hospital_list_screen.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:helpster_care/features/hospitals/screens/hospital_detail_screen.dart';
 import 'package:helpster_care/features/hospitals/screens/hospital_form_screen.dart';
+import 'package:helpster_care/features/hospitals/screens/hospital_list_screen.dart';
 
 /// Route path constants for the hospitals feature.
 class HospitalRoutes {
@@ -26,32 +28,36 @@ class HospitalRoutes {
   static String editPath(String id) => '/hospitals/$id/edit';
 }
 
-/// Hospital feature routes to be composed into the app router.
-///
-/// Usage: add these to the main router's routes list.
-List<RouteBase> get hospitalFeatureRoutes {
-  return [
+/// Builds hospital feature routes, pushing full-screen detail/create/edit routes
+/// over [rootNavigatorKey] to prevent nested double AppBars.
+List<RouteBase> buildHospitalGoRoutes({
+  GlobalKey<NavigatorState>? rootNavigatorKey,
+}) {
+  return <RouteBase>[
     GoRoute(
       path: HospitalRoutes.list,
       name: 'hospitals',
       builder: (context, state) => const HospitalListScreen(),
-      routes: [
+      routes: <RouteBase>[
         GoRoute(
           path: 'new',
           name: 'hospital-create',
+          parentNavigatorKey: rootNavigatorKey,
           builder: (context, state) => const HospitalFormScreen(),
         ),
         GoRoute(
           path: ':id',
           name: 'hospital-detail',
+          parentNavigatorKey: rootNavigatorKey,
           builder: (context, state) {
             final id = state.pathParameters['id']!;
             return HospitalDetailScreen(hospitalId: id);
           },
-          routes: [
+          routes: <RouteBase>[
             GoRoute(
               path: 'edit',
               name: 'hospital-edit',
+              parentNavigatorKey: rootNavigatorKey,
               builder: (context, state) {
                 final id = state.pathParameters['id']!;
                 return HospitalFormScreen(hospitalId: id);
@@ -63,3 +69,6 @@ List<RouteBase> get hospitalFeatureRoutes {
     ),
   ];
 }
+
+/// Backwards-compatible default getter for hospital routes.
+List<RouteBase> get hospitalFeatureRoutes => buildHospitalGoRoutes();

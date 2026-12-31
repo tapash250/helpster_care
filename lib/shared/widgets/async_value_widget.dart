@@ -1,10 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// Renders one of the four possible [AsyncValue] states:
-/// [AsyncLoading], [AsyncData], [AsyncError], or [AsyncNothing].
-///
-/// Follows AGENTS.md §26 — every async request exposes Loading, Success, Error.
+import 'package:helpster_care/core/services/app_error_formatter.dart';
+
+/// Renders one of the [AsyncValue] states (loading, data, error) with PHI-safe
+/// error sanitization and semantic theme colors (AGENTS.md §26).
 class AsyncValueWidget<T> extends StatelessWidget {
   const AsyncValueWidget({
     super.key,
@@ -12,45 +12,59 @@ class AsyncValueWidget<T> extends StatelessWidget {
     required this.data,
     this.loading,
     this.error,
+    this.onRetry,
   });
 
-  /// The async value to render.
   final AsyncValue<T> value;
-
-  /// Widget builder for the data (success) state.
   final Widget Function(T data) data;
-
-  /// Optional custom loading widget.
   final Widget? loading;
-
-  /// Optional custom error widget builder.
   final Widget Function(Object error, StackTrace? stack)? error;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return value.when(
       data: data,
-      loading: () => loading ?? const Center(child: CircularProgressIndicator()),
+      loading: () =>
+          loading ?? const Center(child: CircularProgressIndicator()),
       error: (err, stack) {
         if (error != null) return error!(err, stack);
+        final safeMessage = AppErrorFormatter.toUserMessage(err);
         return Center(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                const SizedBox(height: 8),
-                Text(
-                  'Something went wrong',
-                  style: Theme.of(context).textTheme.titleMedium,
+              children: <Widget>[
+                Icon(
+                  Icons.error_outline_rounded,
+                  size: 48,
+                  color: theme.colorScheme.error,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
                 Text(
-                  err.toString(),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  'Unable to load data',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  safeMessage,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                   textAlign: TextAlign.center,
                 ),
+                if (onRetry != null) ...<Widget>[
+                  const SizedBox(height: 14),
+                  FilledButton.tonalIcon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Retry'),
+                  ),
+                ],
               ],
             ),
           ),

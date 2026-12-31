@@ -125,7 +125,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               return FollowupListScreen(patientId: patientId);
             },
           ),
-          ...hospitalFeatureRoutes,
+          ...buildHospitalGoRoutes(rootNavigatorKey: rootNavigatorKey),
           GoRoute(
             path: AppRoutes.doctors,
             name: 'doctors',
@@ -208,5 +208,48 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
     ],
+    errorBuilder: (context, state) {
+      final theme = Theme.of(context);
+      return Scaffold(
+        appBar: AppBar(title: const Text('Page Not Found')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  Icons.explore_off_rounded,
+                  size: 56,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'We could not find that screen.',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'The requested path may have moved or is unavailable for your current scope.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: () => context.go(AppRoutes.dashboard),
+                  icon: const Icon(Icons.dashboard_rounded),
+                  label: const Text('Return to Overview'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
   );
 });

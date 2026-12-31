@@ -1,0 +1,7 @@
+# Copy this file to android/key.properties (gitignored) before building a signed
+# Play Store upload bundle (`flutter build appbundle --release`).
+# NEVER commit android/key.properties or your *.jks/*.keystore file to Git.
+storePassword=REPLACE_WITH_KEYSTORE_PASSWORD
+keyPassword=REPLACE_WITH_KEY_PASSWORD
+keyAlias=upload
+storeFile=../upload-keystore.jks

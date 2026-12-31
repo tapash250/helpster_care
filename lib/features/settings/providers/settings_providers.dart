@@ -1,15 +1,17 @@
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter/foundation.dart' show immutable;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Settings state model.
+/// Settings state model (Riverpod 3 immutable state).
+@immutable
 class SettingsState {
   const SettingsState({
     this.notifyOnApproval = true,
     this.notifyOnFollowup = true,
     this.notifyOnTreatmentUpdate = true,
-    this.notifyOnMessage = false,
+    this.notifyOnMessage = true,
     this.pushEnabled = true,
     this.emailDigest = false,
-    this.appVersion = '1.0.0+1',
+    this.appVersion = '2.0.0+2',
   });
 
   final bool notifyOnApproval;
@@ -42,9 +44,10 @@ class SettingsState {
   }
 }
 
-/// Settings notifier.
-class SettingsNotifier extends StateNotifier<SettingsState> {
-  SettingsNotifier() : super(const SettingsState());
+/// Riverpod 3 [Notifier] managing user notification & app settings.
+class SettingsNotifier extends Notifier<SettingsState> {
+  @override
+  SettingsState build() => const SettingsState();
 
   void toggleApprovalNotifications() {
     state = state.copyWith(notifyOnApproval: !state.notifyOnApproval);
@@ -56,7 +59,8 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
 
   void toggleTreatmentNotifications() {
     state = state.copyWith(
-        notifyOnTreatmentUpdate: !state.notifyOnTreatmentUpdate);
+      notifyOnTreatmentUpdate: !state.notifyOnTreatmentUpdate,
+    );
   }
 
   void toggleMessageNotifications() {
@@ -70,10 +74,13 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   void toggleEmailDigest() {
     state = state.copyWith(emailDigest: !state.emailDigest);
   }
+
+  void resetDefaults() {
+    state = const SettingsState();
+  }
 }
 
-/// Provider for SettingsNotifier.
-final settingsProvider =
-    StateNotifierProvider<SettingsNotifier, SettingsState>((ref) {
-  return SettingsNotifier();
-});
+/// Riverpod 3 provider for [SettingsNotifier].
+final settingsProvider = NotifierProvider<SettingsNotifier, SettingsState>(
+  SettingsNotifier.new,
+);

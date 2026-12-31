@@ -236,8 +236,14 @@ class HelpsterAppShell extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isBn = appCtx.isBangla;
     final selectedIdx = _selectedBottomIndex();
-    final showFab = !currentPath.startsWith('/ai-copilot') &&
-        !currentPath.startsWith('/login');
+    final isActionableRoute = currentPath == '/' ||
+        currentPath.startsWith('/patients') ||
+        currentPath.startsWith('/hospitals') ||
+        currentPath.startsWith('/treatments');
+    final canPerformFabAction = currentPath.startsWith('/hospitals')
+        ? appCtx.hasPermission('hospital.create')
+        : appCtx.hasPermission('patient.create');
+    final showFab = isActionableRoute && canPerformFabAction;
 
     final scopeShort = appCtx.isSuperAdmin
         ? (isBn ? 'সকল হাসপাতাল' : 'All Hospitals')
@@ -245,7 +251,14 @@ class HelpsterAppShell extends ConsumerWidget {
     final roleSubtitle =
         '${_roleLabel(appCtx.activeRoleCode, isBn)} · $scopeShort';
 
-    return Scaffold(
+    return PopScope(
+      canPop: currentPath == '/',
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && currentPath != '/') {
+          context.go('/');
+        }
+      },
+      child: Scaffold(
       backgroundColor: semantic.canvas,
       drawer: isWide ? null : _ModuleDrawer(currentPath: currentPath),
       appBar: PreferredSize(
@@ -515,6 +528,7 @@ class HelpsterAppShell extends ConsumerWidget {
               isBn: isBn,
               onSelect: (path) => context.go(path),
             ),
+      ),
     );
   }
 
@@ -714,20 +728,16 @@ class _ContextualPrototypeFab extends StatelessWidget {
   Widget build(BuildContext context) {
     final semantic = context.helpsterColors;
     final isHospital = currentPath.startsWith('/hospitals');
-    final isChat = currentPath.startsWith('/staff-chat');
-    final isStudio = currentPath.startsWith('/document-studio');
+    final isTreatments = currentPath.startsWith('/treatments');
 
     final String label;
     final VoidCallback onTap;
-    if (isChat) {
-      label = isBn ? 'নতুন গ্রুপ' : 'New Group';
-      onTap = () => context.go('/staff-chat');
-    } else if (isHospital) {
+    if (isHospital) {
       label = isBn ? 'নতুন হাসপাতাল' : 'Hospital';
-      onTap = () => context.push('/hospitals/create');
-    } else if (isStudio) {
-      label = isBn ? 'পেমেন্টস' : 'Payments';
-      onTap = () => context.go('/payments');
+      onTap = () => context.push('/hospitals/new');
+    } else if (isTreatments) {
+      label = isBn ? 'নতুন চিকিৎসা' : 'Treatment';
+      onTap = () => context.push('/treatments/create');
     } else {
       label = isBn ? 'নতুন রোগী' : 'New Patient';
       onTap = () => context.push('/patients/create');
@@ -922,10 +932,12 @@ class _SymmetricalBottomBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.15,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
             children: List<Widget>.generate(items.length, (i) {
               final item = items[i];
               final active = i == selectedIndex;
@@ -1077,6 +1089,7 @@ class _SymmetricalBottomBar extends StatelessWidget {
                 ),
               );
             }),
+            ),
           ),
         ),
       ),

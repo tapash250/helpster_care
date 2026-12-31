@@ -4,7 +4,7 @@ description: >-
   patient case management, Document Studio, Bangladesh payments, hospital-scoped
   Staff Chat, and AI Clinical Copilot suite.
 publish_to: "none"
-version: 2.0.0+1
+version: 2.0.0+2
 
 environment:
   sdk: ">=3.9.0 <4.0.0"

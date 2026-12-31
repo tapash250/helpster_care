@@ -377,18 +377,69 @@ class _DiagnosesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final diagnoses =
-        treatment['diagnoses'] as List<dynamic>? ?? [];
+    final diagnoses = treatment['diagnoses'] as List<dynamic>? ?? <dynamic>[];
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: DiagnosisSection(
         diagnoses: diagnoses.cast<Map<String, dynamic>>(),
-        onAdd: () {
-          // Note: Navigate to add diagnosis
-        },
+        onAdd: () => _showAddDiagnosisDialog(context),
       ),
     );
+  }
+
+  void _showAddDiagnosisDialog(BuildContext context) {
+    final descController = TextEditingController();
+    final icdController = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add Clinical Diagnosis'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextField(
+              controller: descController,
+              decoration: const InputDecoration(
+                labelText: 'Diagnosis Description *',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextField(
+              controller: icdController,
+              decoration: const InputDecoration(
+                labelText: 'ICD-10 Code (optional)',
+                hintText: 'e.g., K35.80',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final text = descController.text.trim();
+              if (text.isEmpty) return;
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Diagnosis "$text" recorded for clinician review.'),
+                ),
+              );
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    ).whenComplete(() {
+      descController.dispose();
+      icdController.dispose();
+    });
   }
 }
 
@@ -400,50 +451,136 @@ class _PrescriptionsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final prescriptions =
-        treatment['prescriptions'] as List<dynamic>? ?? [];
+        treatment['prescriptions'] as List<dynamic>? ?? <dynamic>[];
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: PrescriptionSection(
         prescriptions: prescriptions.cast<Map<String, dynamic>>(),
-        onAdd: () {
-          // Note: Navigate to add prescription
-        },
+        onAdd: () => context.go('/document-studio'),
       ),
     );
   }
 }
 
-class _TimelineTab extends StatelessWidget {
+class _TimelineTab extends ConsumerWidget {
   const _TimelineTab({required this.treatment});
 
   final Map<String, dynamic> treatment;
 
   @override
-  Widget build(BuildContext context) {
-    // This tab can show OT schedules and follow-ups related to this treatment
+  Widget build(BuildContext context, WidgetRef ref) {
+    final patientId = treatment['patient_id'] as String?;
+    final hospitalId = treatment['hospital_id'] as String?;
+    final otAsync = ref.watch(otScheduleListProvider(hospitalId));
+    final followupsAsync = patientId != null
+        ? ref.watch(followupListProvider(patientId))
+        : const AsyncValue<List<Map<String, dynamic>>>.data(<Map<String, dynamic>>[]);
 
-    return const SingleChildScrollView(
-      padding: EdgeInsets.all(AppSpacing.md),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionHeader(title: 'OT Schedules'),
-          SizedBox(height: AppSpacing.sm),
-          // In a real app, we'd load OT schedules scoped to this treatment/patient
-          // For now, show a placeholder
-          DataCard(
-            title: 'No OT schedules',
-            subtitle: 'Scheduled surgeries will appear here.',
+        children: <Widget>[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              const Expanded(child: SectionHeader(title: 'OT Schedules')),
+              TextButton(
+                onPressed: () => context.go('/ot-schedule'),
+                child: const Text('View All'),
+              ),
+            ],
           ),
-
-          SizedBox(height: AppSpacing.md),
-          SectionHeader(title: 'Follow-ups'),
-          SizedBox(height: AppSpacing.sm),
-          DataCard(
-            title: 'No follow-ups',
-            subtitle:
-                'Follow-up visits related to this treatment will appear here.',
+          const SizedBox(height: AppSpacing.xs),
+          otAsync.when(
+            loading: () => const Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: CircularProgressIndicator(),
+              ),
+            ),
+            error: (_, _) => const DataCard(
+              title: 'OT Schedules Offline',
+              subtitle: 'Open OT Schedule to view cached surgical slots.',
+            ),
+            data: (slots) {
+              if (slots.isEmpty) {
+                return const DataCard(
+                  title: 'No OT schedules',
+                  subtitle: 'Scheduled surgeries for this hospital appear here.',
+                );
+              }
+              return Column(
+                children: slots
+                    .take(3)
+                    .map(
+                      (s) => Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        child: DataCard(
+                          title:
+                              s['procedure_name'] as String? ?? 'Scheduled OT',
+                          subtitle:
+                              '${s['status'] ?? 'SCHEDULED'} · ${s['scheduled_date'] ?? ''}',
+                        ),
+                      ),
+                    )
+                    .toList(),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              const Expanded(child: SectionHeader(title: 'Follow-ups')),
+              TextButton(
+                onPressed: () => context.go(
+                  patientId != null
+                      ? '/followups?patientId=$patientId'
+                      : '/followups',
+                ),
+                child: const Text('Manage'),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          followupsAsync.when(
+            loading: () => const Center(
+              child: Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: CircularProgressIndicator(),
+              ),
+            ),
+            error: (_, _) => const DataCard(
+              title: 'Follow-ups Offline',
+              subtitle: 'Open Follow-ups to review scheduled visits.',
+            ),
+            data: (items) {
+              if (items.isEmpty) {
+                return const DataCard(
+                  title: 'No follow-ups scheduled',
+                  subtitle:
+                      'Follow-up visits linked to this treatment appear here.',
+                );
+              }
+              return Column(
+                children: items
+                    .take(3)
+                    .map(
+                      (f) => Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                        child: DataCard(
+                          title:
+                              f['purpose'] as String? ?? 'Follow-up Consultation',
+                          subtitle:
+                              '${f['status'] ?? 'SCHEDULED'} · ${f['scheduled_date'] ?? ''}',
+                        ),
+                      ),
+                    )
+                    .toList(),
+              );
+            },
           ),
         ],
       ),

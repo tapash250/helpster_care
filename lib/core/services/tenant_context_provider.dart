@@ -1,9 +1,9 @@
-/// Active tenant, hospital switcher, theme mode, locale (EN/BN), and offline
-/// sync state for Helpster Care v2.0.0.
+/// Active tenant, hospital switcher, theme mode, locale (EN/BN), RBAC role
+/// permissions, local profile cache, and offline sync state for Helpster Care v2.0.0.
 library;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Represents an organization/charity tenant accessible to the signed-in user.
 @immutable
@@ -69,6 +69,10 @@ class AppContextState {
     this.isOffline = false,
     this.pendingSyncCount = 0,
     this.biometricEnabled = false,
+    this.profileFullName = 'Dr. Tapash Paul',
+    this.profileEmail = 'coord@helpstercare.org',
+    this.profilePhone = '+880 1711-000000',
+    this.localAvatarPath,
   });
 
   final List<TenantOption> tenants;
@@ -82,6 +86,10 @@ class AppContextState {
   final bool isOffline;
   final int pendingSyncCount;
   final bool biometricEnabled;
+  final String profileFullName;
+  final String profileEmail;
+  final String profilePhone;
+  final String? localAvatarPath;
 
   bool get isSuperAdmin => activeRoleCode == 'SUPER_ADMIN';
   bool get isBangla => locale.languageCode == 'bn';
@@ -116,6 +124,11 @@ class AppContextState {
     bool? isOffline,
     int? pendingSyncCount,
     bool? biometricEnabled,
+    String? profileFullName,
+    String? profileEmail,
+    String? profilePhone,
+    String? localAvatarPath,
+    bool clearLocalAvatar = false,
   }) {
     return AppContextState(
       tenants: tenants ?? this.tenants,
@@ -129,11 +142,18 @@ class AppContextState {
       isOffline: isOffline ?? this.isOffline,
       pendingSyncCount: pendingSyncCount ?? this.pendingSyncCount,
       biometricEnabled: biometricEnabled ?? this.biometricEnabled,
+      profileFullName: profileFullName ?? this.profileFullName,
+      profileEmail: profileEmail ?? this.profileEmail,
+      profilePhone: profilePhone ?? this.profilePhone,
+      localAvatarPath: clearLocalAvatar
+          ? null
+          : (localAvatarPath ?? this.localAvatarPath),
     );
   }
 }
 
-/// Manages active tenant/hospital switching, theme mode, EN/BN locale, and offline queue indicator.
+/// Manages active tenant/hospital switching, RBAC permissions, theme mode,
+/// EN/BN locale, local profile state, and offline sync queue counters.
 class AppContextNotifier extends Notifier<AppContextState> {
   static const List<TenantOption> _defaultTenants = <TenantOption>[
     TenantOption(
@@ -199,11 +219,12 @@ class AppContextNotifier extends Notifier<AppContextState> {
     ),
   ];
 
-  static const Set<String> _defaultPermissions = <String>{
+  static const Set<String> _allPermissions = <String>{
     'dashboard.view',
     'patient.create',
     'patient.read',
     'patient.update',
+    'patient.delete',
     'patient.approve',
     'patient.reject',
     'patient.assign',
@@ -230,6 +251,110 @@ class AppContextNotifier extends Notifier<AppContextState> {
     'settings.manage',
   };
 
+  /// Canonical permission matrix for all 7 Helpster Care RBAC roles (AGENTS.md §5).
+  static Set<String> permissionsForRole(String roleCode) {
+    switch (roleCode.toUpperCase()) {
+      case 'SUPER_ADMIN':
+        return _allPermissions;
+      case 'ADMIN':
+        return const <String>{
+          'dashboard.view',
+          'patient.create',
+          'patient.read',
+          'patient.update',
+          'patient.approve',
+          'patient.reject',
+          'patient.assign',
+          'patient.export',
+          'hospital.view',
+          'hospital.update',
+          'doctor.assign',
+          'document.upload',
+          'document_studio.view',
+          'document_studio.create',
+          'document_studio.manage',
+          'payment.view',
+          'payment.record',
+          'payment.manage',
+          'chat.view',
+          'chat.send',
+          'ai.use',
+          'report.export',
+          'analytics.view',
+          'audit.view',
+          'settings.manage',
+        };
+      case 'CASE_MANAGER':
+        return const <String>{
+          'dashboard.view',
+          'patient.create',
+          'patient.read',
+          'patient.update',
+          'patient.assign',
+          'hospital.view',
+          'document.upload',
+          'document_studio.view',
+          'document_studio.create',
+          'payment.view',
+          'payment.record',
+          'chat.view',
+          'chat.send',
+          'ai.use',
+          'report.export',
+          'analytics.view',
+        };
+      case 'FIELD_OFFICER':
+        return const <String>{
+          'dashboard.view',
+          'patient.create',
+          'patient.read',
+          'patient.update',
+          'hospital.view',
+          'document.upload',
+          'chat.view',
+          'chat.send',
+          'ai.use',
+        };
+      case 'DOCTOR':
+        return const <String>{
+          'dashboard.view',
+          'patient.read',
+          'patient.update',
+          'hospital.view',
+          'document.upload',
+          'document_studio.view',
+          'document_studio.create',
+          'prescription.verify',
+          'chat.view',
+          'chat.send',
+          'ai.use',
+          'ai.commit_note',
+        };
+      case 'VOLUNTEER':
+        return const <String>{
+          'dashboard.view',
+          'patient.create',
+          'patient.read',
+          'hospital.view',
+          'document.upload',
+          'chat.view',
+          'chat.send',
+        };
+      case 'AUDITOR':
+        return const <String>{
+          'dashboard.view',
+          'patient.read',
+          'hospital.view',
+          'payment.view',
+          'report.export',
+          'analytics.view',
+          'audit.view',
+        };
+      default:
+        return const <String>{'dashboard.view', 'patient.read', 'hospital.view'};
+    }
+  }
+
   @override
   AppContextState build() {
     return const AppContextState(
@@ -238,11 +363,12 @@ class AppContextNotifier extends Notifier<AppContextState> {
       hospitals: _defaultHospitals,
       activeHospitalId: 'hosp-dhaka-01',
       activeRoleCode: 'SUPER_ADMIN',
-      grantedPermissions: _defaultPermissions,
+      grantedPermissions: _allPermissions,
     );
   }
 
   void switchTenant(String tenantId) {
+    if (!state.isSuperAdmin && tenantId != state.activeTenantId) return;
     final matchingHospitals = state.hospitals
         .where((h) => h.tenantId == tenantId)
         .toList();
@@ -255,6 +381,7 @@ class AppContextNotifier extends Notifier<AppContextState> {
   }
 
   void switchHospital(String hospitalId) {
+    if (!state.isSuperAdmin && hospitalId != state.activeHospitalId) return;
     final hosp = state.hospitals.firstWhere(
       (h) => h.id == hospitalId,
       orElse: () => state.activeHospital,
@@ -297,10 +424,49 @@ class AppContextNotifier extends Notifier<AppContextState> {
     state = state.copyWith(biometricEnabled: enabled);
   }
 
+  /// Updates the active role and strictly binds its canonical RBAC permission set.
   void setActiveRole(String roleCode, {Set<String>? permissions}) {
+    final normalized = roleCode.toUpperCase();
     state = state.copyWith(
-      activeRoleCode: roleCode,
-      grantedPermissions: permissions ?? state.grantedPermissions,
+      activeRoleCode: normalized,
+      grantedPermissions: permissions ?? permissionsForRole(normalized),
+    );
+  }
+
+  /// Updates cached profile metadata (works in both online & offline modes).
+  void updateProfile({
+    String? fullName,
+    String? email,
+    String? phone,
+    String? localAvatarPath,
+  }) {
+    state = state.copyWith(
+      profileFullName: fullName,
+      profileEmail: email,
+      profilePhone: phone,
+      localAvatarPath: localAvatarPath,
+    );
+  }
+
+  /// Clears user-specific state on sign-out or account deletion to prevent
+  /// cross-user / cross-tenant data leakage (Play Security & Flutter Check I).
+  void resetOnSignOut() {
+    state = AppContextState(
+      tenants: _defaultTenants,
+      activeTenantId: _defaultTenants.first.id,
+      hospitals: _defaultHospitals,
+      activeHospitalId: _defaultHospitals.first.id,
+      activeRoleCode: 'VOLUNTEER',
+      grantedPermissions: permissionsForRole('VOLUNTEER'),
+      themeMode: state.themeMode,
+      locale: state.locale,
+      isOffline: false,
+      pendingSyncCount: 0,
+      biometricEnabled: false,
+      profileFullName: 'Helpster Staff',
+      profileEmail: '',
+      profilePhone: '',
+      localAvatarPath: null,
     );
   }
 }

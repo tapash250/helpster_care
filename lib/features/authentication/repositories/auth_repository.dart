@@ -5,7 +5,7 @@
 /// try/catch (AGENTS.md §158, §164).
 library;
 
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:helpster_care/core/services/app_error_formatter.dart';
 
 import '../datasources/remote/auth_datasource.dart';
 
@@ -88,11 +88,8 @@ class AuthRepository {
   /// Sign out the current user.
   Future<void> signOut() => _dataSource.signOut();
 
-  /// Map an exception to a user-facing error message.
+  /// Map an exception to a user-facing, PHI-safe error message.
   String _mapError(Object error) {
-    if (error is AuthException) {
-      return error.message;
-    }
-    return 'An unexpected error occurred. Please try again.';
+    return AppErrorFormatter.toUserMessage(error);
   }
 }
