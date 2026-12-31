@@ -1,14 +1,11 @@
 -- ============================================================================
--- HELPSTER CARE v2.0.0 — Combined All-in-One Supabase Database Setup Script
--- Paste into Supabase Dashboard -> SQL Editor -> Run ONCE on a fresh project.
--- Generated from 11 migration files in supabase/migrations/.
+-- HELPSTER CARE v2.0.0 — Complete Idempotent Supabase Database Setup
+-- Safe to run once or re-run; cleans up accidental public.example table.
 -- ============================================================================
+DROP TABLE IF EXISTS public.example;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 00000000000000_init.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-
+-- >>> MIGRATION: 00000000000000_init.sql >>>
 -- Migration: initial extensions and shared conventions.
 -- One logical change per migration; never edit an applied migration (AGENTS.md §42).
 -- Keywords UPPERCASE, identifiers snake_case, 4-space indent (§192).
@@ -16,6 +13,7 @@
 -- Required extensions ------------------------------------------------------
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "btree_gist";
 
 -- Shared trigger: keep updated_at fresh on every UPDATE (§191).
 CREATE OR REPLACE FUNCTION set_updated_at()
@@ -32,10 +30,8 @@ $$ LANGUAGE plpgsql;
 -- have RLS enabled, and expose SELECT/INSERT/UPDATE/DELETE policies (§40, §75).
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260702000001_identity.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260702000001_identity.sql >>>
 -- Migration: identity
 -- Purpose:   Identity & authorization tables (AGENTS.md §65–§86, §184, Appendix B)
 -- Reversible: yes
@@ -139,10 +135,8 @@ CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions (token);
 -- DROP TABLE IF EXISTS users CASCADE;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260702000002_organizations.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260702000002_organizations.sql >>>
 -- Migration: organizations
 -- Purpose:   Hospital, department, ward, bed, OT, and assignment tables (AGENTS.md §70, §94–§96)
 -- Reversible: yes
@@ -261,10 +255,8 @@ CREATE INDEX IF NOT EXISTS idx_hospital_assignments_hospital ON hospital_assignm
 -- DROP TABLE IF EXISTS hospital_type CASCADE;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260702000003_patients.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260702000003_patients.sql >>>
 -- Migration: patients
 -- Purpose:   Patient management tables (AGENTS.md §90–§93, §184, Appendix B)
 -- Reversible: yes
@@ -308,6 +300,7 @@ CREATE INDEX IF NOT EXISTS idx_patients_created_at  ON patients (created_at);
 CREATE INDEX IF NOT EXISTS idx_patients_full_name   ON patients (full_name);
 
 -- Add FK from beds to patients (deferred)
+ALTER TABLE beds DROP CONSTRAINT IF EXISTS fk_beds_patient;
 ALTER TABLE beds ADD CONSTRAINT fk_beds_patient
     FOREIGN KEY (patient_id) REFERENCES patients (id) ON DELETE SET NULL;
 
@@ -417,10 +410,8 @@ CREATE INDEX IF NOT EXISTS idx_patient_notes_patient ON patient_notes (patient_i
 -- ALTER TABLE beds DROP CONSTRAINT IF EXISTS fk_beds_patient;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260702000004_clinical.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260702000004_clinical.sql >>>
 -- Migration: clinical
 -- Purpose:   Treatments, conservative/surgical, OT schedules, follow-ups (AGENTS.md §97–§103)
 -- Reversible: yes
@@ -607,10 +598,8 @@ CREATE INDEX IF NOT EXISTS idx_followups_date    ON followups (followup_date);
 -- DROP TABLE IF EXISTS treatment_type CASCADE;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260702000005_documents_and_workflow.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260702000005_documents_and_workflow.sql >>>
 -- Migration: documents_and_workflow
 -- Purpose:   Document management, workflow states, approvals (AGENTS.md §49–§51, §84, §101–§105)
 -- Reversible: yes
@@ -743,10 +732,8 @@ CREATE INDEX IF NOT EXISTS idx_approval_history_approval ON approval_history (ap
 -- DROP TABLE IF EXISTS document_categories CASCADE;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260702000006_audit_notifications_analytics.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260702000006_audit_notifications_analytics.sql >>>
 -- Migration: audit_notifications_analytics
 -- Purpose:   Audit logs, activity timeline, notifications, analytics (AGENTS.md §58–§61, §92, §107–§110)
 -- Reversible: yes
@@ -933,10 +920,8 @@ CREATE TABLE IF NOT EXISTS statistics (
 -- DROP TABLE IF EXISTS audit_logs CASCADE;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260702000007_rls_policies.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260702000007_rls_policies.sql >>>
 -- Migration: rls_policies
 -- Purpose:   Row-Level Security policies for all business tables (AGENTS.md §63–§86)
 --            Policies are mandatory — never disabled, even for admins.
@@ -1043,40 +1028,54 @@ ALTER TABLE role_permissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_roles       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessions         ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS rls_users_select ON users;
 CREATE POLICY rls_users_select ON users
     FOR SELECT USING (id = auth.uid() OR has_permission('user.manage'));
+DROP POLICY IF EXISTS rls_users_update ON users;
 CREATE POLICY rls_users_update ON users
     FOR UPDATE USING (id = auth.uid() OR has_permission('user.manage'));
+DROP POLICY IF EXISTS rls_users_insert ON users;
 CREATE POLICY rls_users_insert ON users
     FOR INSERT WITH CHECK (has_permission('user.manage'));
+DROP POLICY IF EXISTS rls_users_delete ON users;
 CREATE POLICY rls_users_delete ON users
     FOR DELETE USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_roles_select ON roles;
 CREATE POLICY rls_roles_select ON roles
     FOR SELECT USING (auth.role() = 'authenticated');
+DROP POLICY IF EXISTS rls_roles_write ON roles;
 CREATE POLICY rls_roles_write ON roles
     FOR ALL USING (has_permission('user.manage'))
     WITH CHECK (has_permission('user.manage'));
 
+DROP POLICY IF EXISTS rls_permissions_select ON permissions;
 CREATE POLICY rls_permissions_select ON permissions
     FOR SELECT USING (auth.role() = 'authenticated');
+DROP POLICY IF EXISTS rls_permissions_write ON permissions;
 CREATE POLICY rls_permissions_write ON permissions
     FOR ALL USING (is_super_admin()) WITH CHECK (is_super_admin());
 
+DROP POLICY IF EXISTS rls_role_permissions_select ON role_permissions;
 CREATE POLICY rls_role_permissions_select ON role_permissions
     FOR SELECT USING (auth.role() = 'authenticated');
+DROP POLICY IF EXISTS rls_role_permissions_write ON role_permissions;
 CREATE POLICY rls_role_permissions_write ON role_permissions
     FOR ALL USING (has_permission('user.manage'))
     WITH CHECK (has_permission('user.manage'));
 
+DROP POLICY IF EXISTS rls_user_roles_select ON user_roles;
 CREATE POLICY rls_user_roles_select ON user_roles
     FOR SELECT USING (user_id = auth.uid() OR has_permission('user.manage'));
+DROP POLICY IF EXISTS rls_user_roles_write ON user_roles;
 CREATE POLICY rls_user_roles_write ON user_roles
     FOR ALL USING (has_permission('user.manage'))
     WITH CHECK (has_permission('user.manage'));
 
+DROP POLICY IF EXISTS rls_sessions_select ON sessions;
 CREATE POLICY rls_sessions_select ON sessions
     FOR SELECT USING (user_id = auth.uid());
+DROP POLICY IF EXISTS rls_sessions_delete ON sessions;
 CREATE POLICY rls_sessions_delete ON sessions
     FOR DELETE USING (user_id = auth.uid() OR is_super_admin());
 
@@ -1093,39 +1092,53 @@ ALTER TABLE operating_theatres   ENABLE ROW LEVEL SECURITY;
 
 -- hospital_type is public lookup, no RLS needed
 
+DROP POLICY IF EXISTS rls_hospitals_select ON hospitals;
 CREATE POLICY rls_hospitals_select ON hospitals
     FOR SELECT USING (has_permission('hospital.view') AND can_access_hospital(id));
+DROP POLICY IF EXISTS rls_hospitals_insert ON hospitals;
 CREATE POLICY rls_hospitals_insert ON hospitals
     FOR INSERT WITH CHECK (has_permission('hospital.create') AND is_admin());
+DROP POLICY IF EXISTS rls_hospitals_update ON hospitals;
 CREATE POLICY rls_hospitals_update ON hospitals
     FOR UPDATE USING (has_permission('hospital.update') AND is_admin());
+DROP POLICY IF EXISTS rls_hospitals_delete ON hospitals;
 CREATE POLICY rls_hospitals_delete ON hospitals
     FOR DELETE USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_hospital_assignments_select ON hospital_assignments;
 CREATE POLICY rls_hospital_assignments_select ON hospital_assignments
     FOR SELECT USING (user_id = auth.uid() OR is_admin());
+DROP POLICY IF EXISTS rls_hospital_assignments_write ON hospital_assignments;
 CREATE POLICY rls_hospital_assignments_write ON hospital_assignments
     FOR ALL USING (is_admin()) WITH CHECK (is_admin());
 
+DROP POLICY IF EXISTS rls_departments_select ON departments;
 CREATE POLICY rls_departments_select ON departments
     FOR SELECT USING (can_access_hospital(hospital_id));
+DROP POLICY IF EXISTS rls_departments_write ON departments;
 CREATE POLICY rls_departments_write ON departments
     FOR ALL USING (is_admin()) WITH CHECK (is_admin());
 
+DROP POLICY IF EXISTS rls_wards_select ON wards;
 CREATE POLICY rls_wards_select ON wards
     FOR SELECT USING (can_access_hospital(hospital_id));
+DROP POLICY IF EXISTS rls_wards_write ON wards;
 CREATE POLICY rls_wards_write ON wards
     FOR ALL USING (is_admin()) WITH CHECK (is_admin());
 
+DROP POLICY IF EXISTS rls_beds_select ON beds;
 CREATE POLICY rls_beds_select ON beds
     FOR SELECT USING (
         EXISTS (SELECT 1 FROM wards w WHERE w.id = beds.ward_id AND can_access_hospital(w.hospital_id))
     );
+DROP POLICY IF EXISTS rls_beds_write ON beds;
 CREATE POLICY rls_beds_write ON beds
     FOR ALL USING (is_admin()) WITH CHECK (is_admin());
 
+DROP POLICY IF EXISTS rls_ot_select ON operating_theatres;
 CREATE POLICY rls_ot_select ON operating_theatres
     FOR SELECT USING (can_access_hospital(hospital_id));
+DROP POLICY IF EXISTS rls_ot_write ON operating_theatres;
 CREATE POLICY rls_ot_write ON operating_theatres
     FOR ALL USING (is_admin()) WITH CHECK (is_admin());
 
@@ -1142,49 +1155,65 @@ ALTER TABLE patient_status_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE patient_notes        ENABLE ROW LEVEL SECURITY;
 -- patient_status is lookup, readable by all authenticated
 
+DROP POLICY IF EXISTS rls_patients_select ON patients;
 CREATE POLICY rls_patients_select ON patients
     FOR SELECT USING (has_permission('patient.read') AND can_access_patient(id));
+DROP POLICY IF EXISTS rls_patients_insert ON patients;
 CREATE POLICY rls_patients_insert ON patients
     FOR INSERT WITH CHECK (has_permission('patient.create'));
+DROP POLICY IF EXISTS rls_patients_update ON patients;
 CREATE POLICY rls_patients_update ON patients
     FOR UPDATE USING (has_permission('patient.update') AND can_access_patient(id));
+DROP POLICY IF EXISTS rls_patients_delete ON patients;
 CREATE POLICY rls_patients_delete ON patients
     FOR DELETE USING (has_permission('patient.delete') AND is_super_admin());
 
+DROP POLICY IF EXISTS rls_patient_assignments_select ON patient_assignments;
 CREATE POLICY rls_patient_assignments_select ON patient_assignments
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_patient_assignments_write ON patient_assignments;
 CREATE POLICY rls_patient_assignments_write ON patient_assignments
     FOR ALL USING (has_permission('patient.assign'))
     WITH CHECK (has_permission('patient.assign'));
 
+DROP POLICY IF EXISTS rls_patient_contacts_select ON patient_contacts;
 CREATE POLICY rls_patient_contacts_select ON patient_contacts
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_patient_contacts_write ON patient_contacts;
 CREATE POLICY rls_patient_contacts_write ON patient_contacts
     FOR ALL USING (can_access_patient(patient_id))
     WITH CHECK (can_access_patient(patient_id));
 
+DROP POLICY IF EXISTS rls_patient_addresses_select ON patient_addresses;
 CREATE POLICY rls_patient_addresses_select ON patient_addresses
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_patient_addresses_write ON patient_addresses;
 CREATE POLICY rls_patient_addresses_write ON patient_addresses
     FOR ALL USING (can_access_patient(patient_id))
     WITH CHECK (can_access_patient(patient_id));
 
+DROP POLICY IF EXISTS rls_patient_guardians_select ON patient_guardians;
 CREATE POLICY rls_patient_guardians_select ON patient_guardians
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_patient_guardians_write ON patient_guardians;
 CREATE POLICY rls_patient_guardians_write ON patient_guardians
     FOR ALL USING (can_access_patient(patient_id))
     WITH CHECK (can_access_patient(patient_id));
 
+DROP POLICY IF EXISTS rls_patient_status_history_select ON patient_status_history;
 CREATE POLICY rls_patient_status_history_select ON patient_status_history
     FOR SELECT USING (can_access_patient(patient_id));
 -- Inserts to status history come from Edge Functions
+DROP POLICY IF EXISTS rls_patient_status_history_insert ON patient_status_history;
 CREATE POLICY rls_patient_status_history_insert ON patient_status_history
     FOR INSERT WITH CHECK (has_permission('patient.update') AND can_access_patient(
         (SELECT patient_id FROM patient_status_history WHERE id = patient_status_history.id)
     ));
 
+DROP POLICY IF EXISTS rls_patient_notes_select ON patient_notes;
 CREATE POLICY rls_patient_notes_select ON patient_notes
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_patient_notes_write ON patient_notes;
 CREATE POLICY rls_patient_notes_write ON patient_notes
     FOR ALL USING (can_access_patient(patient_id))
     WITH CHECK (can_access_patient(patient_id));
@@ -1203,58 +1232,78 @@ ALTER TABLE ot_schedules            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE followups               ENABLE ROW LEVEL SECURITY;
 
 -- Treatment access follows patient access
+DROP POLICY IF EXISTS rls_treatments_select ON treatments;
 CREATE POLICY rls_treatments_select ON treatments
     FOR SELECT USING (has_permission('patient.read') AND can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_treatments_insert ON treatments;
 CREATE POLICY rls_treatments_insert ON treatments
     FOR INSERT WITH CHECK (has_permission('patient.update') AND can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_treatments_update ON treatments;
 CREATE POLICY rls_treatments_update ON treatments
     FOR UPDATE USING (has_permission('patient.update') AND can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_treatments_delete ON treatments;
 CREATE POLICY rls_treatments_delete ON treatments
     FOR DELETE USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_diagnoses_select ON diagnoses;
 CREATE POLICY rls_diagnoses_select ON diagnoses
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_diagnoses_write ON diagnoses;
 CREATE POLICY rls_diagnoses_write ON diagnoses
     FOR ALL USING (has_permission('patient.update') AND can_access_patient(patient_id))
     WITH CHECK (can_access_patient(patient_id));
 
+DROP POLICY IF EXISTS rls_prescriptions_select ON prescriptions;
 CREATE POLICY rls_prescriptions_select ON prescriptions
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_prescriptions_write ON prescriptions;
 CREATE POLICY rls_prescriptions_write ON prescriptions
     FOR ALL USING (has_permission('patient.update') AND can_access_patient(patient_id))
     WITH CHECK (can_access_patient(patient_id));
 
+DROP POLICY IF EXISTS rls_conservative_tx_select ON conservative_treatments;
 CREATE POLICY rls_conservative_tx_select ON conservative_treatments
     FOR SELECT USING (can_access_patient((SELECT patient_id FROM treatments WHERE id = treatment_id)));
+DROP POLICY IF EXISTS rls_conservative_tx_write ON conservative_treatments;
 CREATE POLICY rls_conservative_tx_write ON conservative_treatments
     FOR ALL USING (has_permission('patient.update') AND can_access_patient(
         (SELECT patient_id FROM treatments WHERE id = treatment_id)))
     WITH CHECK (true);
 
+DROP POLICY IF EXISTS rls_surgical_tx_select ON surgical_treatments;
 CREATE POLICY rls_surgical_tx_select ON surgical_treatments
     FOR SELECT USING (can_access_patient((SELECT patient_id FROM treatments WHERE id = treatment_id)));
+DROP POLICY IF EXISTS rls_surgical_tx_write ON surgical_treatments;
 CREATE POLICY rls_surgical_tx_write ON surgical_treatments
     FOR ALL USING (has_permission('patient.update') AND can_access_patient(
         (SELECT patient_id FROM treatments WHERE id = treatment_id)))
     WITH CHECK (true);
 
+DROP POLICY IF EXISTS rls_surgeries_select ON surgeries;
 CREATE POLICY rls_surgeries_select ON surgeries
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_surgeries_write ON surgeries;
 CREATE POLICY rls_surgeries_write ON surgeries
     FOR ALL USING (has_permission('patient.update') AND can_access_patient(patient_id))
     WITH CHECK (can_access_patient(patient_id));
 
+DROP POLICY IF EXISTS rls_ot_schedules_select ON ot_schedules;
 CREATE POLICY rls_ot_schedules_select ON ot_schedules
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_ot_schedules_insert ON ot_schedules;
 CREATE POLICY rls_ot_schedules_insert ON ot_schedules
     FOR INSERT WITH CHECK (has_permission('patient.update') AND can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_ot_schedules_update ON ot_schedules;
 CREATE POLICY rls_ot_schedules_update ON ot_schedules
     FOR UPDATE USING (has_permission('patient.update') AND can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_ot_schedules_delete ON ot_schedules;
 CREATE POLICY rls_ot_schedules_delete ON ot_schedules
     FOR DELETE USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_followups_select ON followups;
 CREATE POLICY rls_followups_select ON followups
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_followups_write ON followups;
 CREATE POLICY rls_followups_write ON followups
     FOR ALL USING (has_permission('patient.update') AND can_access_patient(patient_id))
     WITH CHECK (can_access_patient(patient_id));
@@ -1268,33 +1317,42 @@ ALTER TABLE document_versions  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE attachments        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE document_categories ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS rls_documents_select ON documents;
 CREATE POLICY rls_documents_select ON documents
     FOR SELECT USING (has_permission('patient.read') AND can_access_patient(patient_id) AND NOT is_deleted);
+DROP POLICY IF EXISTS rls_documents_insert ON documents;
 CREATE POLICY rls_documents_insert ON documents
     FOR INSERT WITH CHECK (has_permission('document.upload') AND can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_documents_update ON documents;
 CREATE POLICY rls_documents_update ON documents
     FOR UPDATE USING (has_permission('document.upload') AND can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_documents_delete ON documents;
 CREATE POLICY rls_documents_delete ON documents
     FOR DELETE USING (has_permission('document.delete') AND is_super_admin());
 
+DROP POLICY IF EXISTS rls_document_versions_select ON document_versions;
 CREATE POLICY rls_document_versions_select ON document_versions
     FOR SELECT USING (
         EXISTS (SELECT 1 FROM documents d WHERE d.id = document_id AND can_access_patient(d.patient_id))
     );
+DROP POLICY IF EXISTS rls_document_versions_insert ON document_versions;
 CREATE POLICY rls_document_versions_insert ON document_versions
     FOR INSERT WITH CHECK (
         EXISTS (SELECT 1 FROM documents d WHERE d.id = document_id AND has_permission('document.upload') AND can_access_patient(d.patient_id))
     );
 
+DROP POLICY IF EXISTS rls_attachments_select ON attachments;
 CREATE POLICY rls_attachments_select ON attachments
     FOR SELECT USING (
         EXISTS (SELECT 1 FROM documents d WHERE d.id = document_id AND can_access_patient(d.patient_id))
     );
+DROP POLICY IF EXISTS rls_attachments_insert ON attachments;
 CREATE POLICY rls_attachments_insert ON attachments
     FOR INSERT WITH CHECK (
         EXISTS (SELECT 1 FROM documents d WHERE d.id = document_id AND has_permission('document.upload') AND can_access_patient(d.patient_id))
     );
 
+DROP POLICY IF EXISTS rls_document_categories_select ON document_categories;
 CREATE POLICY rls_document_categories_select ON document_categories
     FOR SELECT USING (auth.role() = 'authenticated');
 
@@ -1307,10 +1365,13 @@ ALTER TABLE approval_history     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workflow_states      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workflow_transitions ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS rls_approvals_select ON approvals;
 CREATE POLICY rls_approvals_select ON approvals
     FOR SELECT USING (can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_approvals_insert ON approvals;
 CREATE POLICY rls_approvals_insert ON approvals
     FOR INSERT WITH CHECK (has_permission('patient.update') AND can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_approvals_update ON approvals;
 CREATE POLICY rls_approvals_update ON approvals
     FOR UPDATE USING (
         (has_permission('patient.approve') OR has_permission('patient.reject'))
@@ -1318,17 +1379,21 @@ CREATE POLICY rls_approvals_update ON approvals
     );
 -- No client DELETE on approvals (immutable once created)
 
+DROP POLICY IF EXISTS rls_approval_history_select ON approval_history;
 CREATE POLICY rls_approval_history_select ON approval_history
     FOR SELECT USING (
         EXISTS (SELECT 1 FROM approvals a WHERE a.id = approval_id AND can_access_patient(a.patient_id))
     );
+DROP POLICY IF EXISTS rls_approval_history_insert ON approval_history;
 CREATE POLICY rls_approval_history_insert ON approval_history
     FOR INSERT WITH CHECK (
         EXISTS (SELECT 1 FROM approvals a WHERE a.id = approval_id AND can_access_patient(a.patient_id))
     );
 
+DROP POLICY IF EXISTS rls_workflow_states_select ON workflow_states;
 CREATE POLICY rls_workflow_states_select ON workflow_states
     FOR SELECT USING (auth.role() = 'authenticated');
+DROP POLICY IF EXISTS rls_workflow_transitions_select ON workflow_transitions;
 CREATE POLICY rls_workflow_transitions_select ON workflow_transitions
     FOR SELECT USING (auth.role() = 'authenticated');
 
@@ -1343,36 +1408,47 @@ ALTER TABLE notifications       ENABLE ROW LEVEL SECURITY;
 ALTER TABLE dashboard_cache     ENABLE ROW LEVEL SECURITY;
 
 -- Audit/logs: insert-only for regular users; read for admins/auditors
+DROP POLICY IF EXISTS rls_audit_logs_select ON audit_logs;
 CREATE POLICY rls_audit_logs_select ON audit_logs
     FOR SELECT USING (has_permission('audit.view'));
+DROP POLICY IF EXISTS rls_audit_logs_insert ON audit_logs;
 CREATE POLICY rls_audit_logs_insert ON audit_logs
     FOR INSERT WITH CHECK (auth.role() = 'authenticated');
 
 -- Activity timeline: readable by authorized patient viewers
+DROP POLICY IF EXISTS rls_activity_timeline_select ON activity_timeline;
 CREATE POLICY rls_activity_timeline_select ON activity_timeline
     FOR SELECT USING (
         patient_id IS NULL OR can_access_patient(patient_id)
     );
+DROP POLICY IF EXISTS rls_activity_timeline_insert ON activity_timeline;
 CREATE POLICY rls_activity_timeline_insert ON activity_timeline
     FOR INSERT WITH CHECK (auth.role() = 'authenticated');
 
 -- System events: read for admins
+DROP POLICY IF EXISTS rls_system_events_select ON system_events;
 CREATE POLICY rls_system_events_select ON system_events
     FOR SELECT USING (is_admin());
+DROP POLICY IF EXISTS rls_system_events_insert ON system_events;
 CREATE POLICY rls_system_events_insert ON system_events
     FOR INSERT WITH CHECK (auth.role() = 'authenticated');
 
 -- Notifications: own notifications only
+DROP POLICY IF EXISTS rls_notifications_select ON notifications;
 CREATE POLICY rls_notifications_select ON notifications
     FOR SELECT USING (recipient_id = auth.uid());
+DROP POLICY IF EXISTS rls_notifications_update ON notifications;
 CREATE POLICY rls_notifications_update ON notifications
     FOR UPDATE USING (recipient_id = auth.uid());
+DROP POLICY IF EXISTS rls_notifications_insert ON notifications;
 CREATE POLICY rls_notifications_insert ON notifications
     FOR INSERT WITH CHECK (has_permission('notification.send'));
 
 -- Dashboard cache: own cache only
+DROP POLICY IF EXISTS rls_dashboard_cache_select ON dashboard_cache;
 CREATE POLICY rls_dashboard_cache_select ON dashboard_cache
     FOR SELECT USING (user_id = auth.uid());
+DROP POLICY IF EXISTS rls_dashboard_cache_write ON dashboard_cache;
 CREATE POLICY rls_dashboard_cache_write ON dashboard_cache
     FOR ALL USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 
@@ -1405,8 +1481,8 @@ BEGIN
         ])
     LOOP
         EXECUTE format(
-            'CREATE TRIGGER trg_%s_set_updated_at BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION set_updated_at()',
-            tbl, tbl
+            'DROP TRIGGER IF EXISTS trg_%s_set_updated_at ON %I; CREATE TRIGGER trg_%s_set_updated_at BEFORE UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION set_updated_at()',
+            tbl, tbl, tbl, tbl
         );
     END LOOP;
 END;
@@ -1417,10 +1493,8 @@ $$;
 -- The reverse is: SELECT drop_policies_for_table(table_name) or manual DROP POLICY.
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260702000008_seed_data.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260702000008_seed_data.sql >>>
 -- Migration: seed_data
 -- Purpose:   Seed data for lookup tables and default roles/permissions (AGENTS.md Appendix H, Appendix B)
 -- Reversible: yes
@@ -1673,10 +1747,8 @@ AND NOT EXISTS (
 --          document_categories, treatment_type, patient_status, hospital_type CASCADE;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260703000001_unified_v2_schema.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260703000001_unified_v2_schema.sql >>>
 -- Migration: unified_v2_schema
 -- Purpose:   Helpster Care v2.0.0 unified multi-tenancy, Document Studio,
 --            Bangladesh payments, hospital-scoped Staff Chat, and AI Copilot tables.
@@ -2266,10 +2338,8 @@ $$;
 -- DROP SEQUENCE IF EXISTS patient_code_seq;
 
 
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
--- MIGRATION: 20260703000002_unified_v2_rls_and_seed.sql
--- >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 
+-- >>> MIGRATION: 20260703000002_unified_v2_rls_and_seed.sql >>>
 -- Migration: unified_v2_rls_and_seed
 -- Purpose:   Strict RLS policies (TO authenticated, (SELECT auth.uid()), USING + WITH CHECK)
 --            for all Helpster Care v2.0.0 tables, plus v2.0.0 permissions and default templates.
@@ -2350,86 +2420,110 @@ ALTER TABLE usage_tracking   ENABLE ROW LEVEL SECURITY;
 -- 3. TENANCY, SETTINGS, BRANCHES, DOCTORS & CASES POLICIES
 -- ============================================================================
 
+DROP POLICY IF EXISTS rls_tenants_select ON tenants;
 CREATE POLICY rls_tenants_select ON tenants
     FOR SELECT TO authenticated
     USING (can_access_tenant(id));
+DROP POLICY IF EXISTS rls_tenants_insert ON tenants;
 CREATE POLICY rls_tenants_insert ON tenants
     FOR INSERT TO authenticated
     WITH CHECK (is_super_admin());
+DROP POLICY IF EXISTS rls_tenants_update ON tenants;
 CREATE POLICY rls_tenants_update ON tenants
     FOR UPDATE TO authenticated
     USING (is_super_admin() OR (can_access_tenant(id) AND has_permission('settings.manage')))
     WITH CHECK (is_super_admin() OR (can_access_tenant(id) AND has_permission('settings.manage')));
+DROP POLICY IF EXISTS rls_tenants_delete ON tenants;
 CREATE POLICY rls_tenants_delete ON tenants
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_memberships_select ON memberships;
 CREATE POLICY rls_memberships_select ON memberships
     FOR SELECT TO authenticated
     USING (user_id = (SELECT auth.uid()) OR (can_access_tenant(tenant_id) AND has_permission('user.manage')));
+DROP POLICY IF EXISTS rls_memberships_insert ON memberships;
 CREATE POLICY rls_memberships_insert ON memberships
     FOR INSERT TO authenticated
     WITH CHECK (is_super_admin() OR (can_access_tenant(tenant_id) AND has_permission('user.manage')));
+DROP POLICY IF EXISTS rls_memberships_update ON memberships;
 CREATE POLICY rls_memberships_update ON memberships
     FOR UPDATE TO authenticated
     USING (is_super_admin() OR (can_access_tenant(tenant_id) AND has_permission('user.manage')))
     WITH CHECK (is_super_admin() OR (can_access_tenant(tenant_id) AND has_permission('user.manage')));
+DROP POLICY IF EXISTS rls_memberships_delete ON memberships;
 CREATE POLICY rls_memberships_delete ON memberships
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_user_settings_select ON user_settings;
 CREATE POLICY rls_user_settings_select ON user_settings
     FOR SELECT TO authenticated
     USING (user_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS rls_user_settings_insert ON user_settings;
 CREATE POLICY rls_user_settings_insert ON user_settings
     FOR INSERT TO authenticated
     WITH CHECK (user_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS rls_user_settings_update ON user_settings;
 CREATE POLICY rls_user_settings_update ON user_settings
     FOR UPDATE TO authenticated
     USING (user_id = (SELECT auth.uid()))
     WITH CHECK (user_id = (SELECT auth.uid()));
+DROP POLICY IF EXISTS rls_user_settings_delete ON user_settings;
 CREATE POLICY rls_user_settings_delete ON user_settings
     FOR DELETE TO authenticated
     USING (user_id = (SELECT auth.uid()) OR is_super_admin());
 
+DROP POLICY IF EXISTS rls_branches_select ON branches;
 CREATE POLICY rls_branches_select ON branches
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id));
+DROP POLICY IF EXISTS rls_branches_insert ON branches;
 CREATE POLICY rls_branches_insert ON branches
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND is_admin());
+DROP POLICY IF EXISTS rls_branches_update ON branches;
 CREATE POLICY rls_branches_update ON branches
     FOR UPDATE TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND is_admin())
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND is_admin());
+DROP POLICY IF EXISTS rls_branches_delete ON branches;
 CREATE POLICY rls_branches_delete ON branches
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_doctors_select ON doctors;
 CREATE POLICY rls_doctors_select ON doctors
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id));
+DROP POLICY IF EXISTS rls_doctors_insert ON doctors;
 CREATE POLICY rls_doctors_insert ON doctors
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('doctor.assign'));
+DROP POLICY IF EXISTS rls_doctors_update ON doctors;
 CREATE POLICY rls_doctors_update ON doctors
     FOR UPDATE TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('doctor.assign'))
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('doctor.assign'));
+DROP POLICY IF EXISTS rls_doctors_delete ON doctors;
 CREATE POLICY rls_doctors_delete ON doctors
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_cases_select ON cases;
 CREATE POLICY rls_cases_select ON cases
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_patient(patient_id));
+DROP POLICY IF EXISTS rls_cases_insert ON cases;
 CREATE POLICY rls_cases_insert ON cases
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND has_permission('patient.create'));
+DROP POLICY IF EXISTS rls_cases_update ON cases;
 CREATE POLICY rls_cases_update ON cases
     FOR UPDATE TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_patient(patient_id) AND has_permission('patient.update'))
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_patient(patient_id) AND has_permission('patient.update'));
+DROP POLICY IF EXISTS rls_cases_delete ON cases;
 CREATE POLICY rls_cases_delete ON cases
     FOR DELETE TO authenticated
     USING (is_super_admin());
@@ -2438,82 +2532,105 @@ CREATE POLICY rls_cases_delete ON cases
 -- 4. DOCUMENT STUDIO, TEMPLATES, EXPORTS & STORAGE POLICIES
 -- ============================================================================
 
+DROP POLICY IF EXISTS rls_templates_select ON templates;
 CREATE POLICY rls_templates_select ON templates
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND (hospital_id IS NULL OR can_access_hospital(hospital_id)));
+DROP POLICY IF EXISTS rls_templates_insert ON templates;
 CREATE POLICY rls_templates_insert ON templates
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND has_permission('document_studio.manage'));
+DROP POLICY IF EXISTS rls_templates_update ON templates;
 CREATE POLICY rls_templates_update ON templates
     FOR UPDATE TO authenticated
     USING (can_access_tenant(tenant_id) AND has_permission('document_studio.manage'))
     WITH CHECK (can_access_tenant(tenant_id) AND has_permission('document_studio.manage'));
+DROP POLICY IF EXISTS rls_templates_delete ON templates;
 CREATE POLICY rls_templates_delete ON templates
     FOR DELETE TO authenticated
     USING (is_super_admin() OR (can_access_tenant(tenant_id) AND has_permission('document_studio.manage')));
 
+DROP POLICY IF EXISTS rls_invoices_select ON invoices;
 CREATE POLICY rls_invoices_select ON invoices
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.view'));
+DROP POLICY IF EXISTS rls_invoices_insert ON invoices;
 CREATE POLICY rls_invoices_insert ON invoices
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.create'));
+DROP POLICY IF EXISTS rls_invoices_update ON invoices;
 CREATE POLICY rls_invoices_update ON invoices
     FOR UPDATE TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.create'))
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.create'));
+DROP POLICY IF EXISTS rls_invoices_delete ON invoices;
 CREATE POLICY rls_invoices_delete ON invoices
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_reports_select ON reports;
 CREATE POLICY rls_reports_select ON reports
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.view'));
+DROP POLICY IF EXISTS rls_reports_insert ON reports;
 CREATE POLICY rls_reports_insert ON reports
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.create'));
+DROP POLICY IF EXISTS rls_reports_update ON reports;
 CREATE POLICY rls_reports_update ON reports
     FOR UPDATE TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.create'))
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.create'));
+DROP POLICY IF EXISTS rls_reports_delete ON reports;
 CREATE POLICY rls_reports_delete ON reports
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_certificates_select ON certificates;
 CREATE POLICY rls_certificates_select ON certificates
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.view'));
+DROP POLICY IF EXISTS rls_certificates_insert ON certificates;
 CREATE POLICY rls_certificates_insert ON certificates
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.create'));
+DROP POLICY IF EXISTS rls_certificates_update ON certificates;
 CREATE POLICY rls_certificates_update ON certificates
     FOR UPDATE TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.create'))
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('document_studio.create'));
+DROP POLICY IF EXISTS rls_certificates_delete ON certificates;
 CREATE POLICY rls_certificates_delete ON certificates
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_bulk_exports_select ON bulk_export_jobs;
 CREATE POLICY rls_bulk_exports_select ON bulk_export_jobs
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND (requested_by = (SELECT auth.uid()) OR is_admin()));
+DROP POLICY IF EXISTS rls_bulk_exports_insert ON bulk_export_jobs;
 CREATE POLICY rls_bulk_exports_insert ON bulk_export_jobs
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND requested_by = (SELECT auth.uid()) AND has_permission('report.export'));
+DROP POLICY IF EXISTS rls_bulk_exports_update ON bulk_export_jobs;
 CREATE POLICY rls_bulk_exports_update ON bulk_export_jobs
     FOR UPDATE TO authenticated
     USING (is_admin() AND can_access_tenant(tenant_id))
     WITH CHECK (is_admin() AND can_access_tenant(tenant_id));
+DROP POLICY IF EXISTS rls_bulk_exports_delete ON bulk_export_jobs;
 CREATE POLICY rls_bulk_exports_delete ON bulk_export_jobs
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_storage_meta_select ON storage_metadata;
 CREATE POLICY rls_storage_meta_select ON storage_metadata
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND (hospital_id IS NULL OR can_access_hospital(hospital_id)));
+DROP POLICY IF EXISTS rls_storage_meta_insert ON storage_metadata;
 CREATE POLICY rls_storage_meta_insert ON storage_metadata
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND uploaded_by = (SELECT auth.uid()));
+DROP POLICY IF EXISTS rls_storage_meta_delete ON storage_metadata;
 CREATE POLICY rls_storage_meta_delete ON storage_metadata
     FOR DELETE TO authenticated
     USING (is_super_admin());
@@ -2522,23 +2639,29 @@ CREATE POLICY rls_storage_meta_delete ON storage_metadata
 -- 5. PAYMENTS & EMAIL LOGS POLICIES
 -- ============================================================================
 
+DROP POLICY IF EXISTS rls_payments_select ON payments;
 CREATE POLICY rls_payments_select ON payments
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('payment.view'));
+DROP POLICY IF EXISTS rls_payments_insert ON payments;
 CREATE POLICY rls_payments_insert ON payments
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('payment.record'));
+DROP POLICY IF EXISTS rls_payments_update ON payments;
 CREATE POLICY rls_payments_update ON payments
     FOR UPDATE TO authenticated
     USING (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('payment.manage'))
     WITH CHECK (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND has_permission('payment.manage'));
+DROP POLICY IF EXISTS rls_payments_delete ON payments;
 CREATE POLICY rls_payments_delete ON payments
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_email_logs_select ON email_logs;
 CREATE POLICY rls_email_logs_select ON email_logs
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND (hospital_id IS NULL OR can_access_hospital(hospital_id)));
+DROP POLICY IF EXISTS rls_email_logs_insert ON email_logs;
 CREATE POLICY rls_email_logs_insert ON email_logs
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND sent_by = (SELECT auth.uid()));
@@ -2547,9 +2670,11 @@ CREATE POLICY rls_email_logs_insert ON email_logs
 -- 6. HOSPITAL-SCOPED STAFF CHAT POLICIES (STRICT ISOLATION)
 -- ============================================================================
 
+DROP POLICY IF EXISTS rls_chat_threads_select ON chat_threads;
 CREATE POLICY rls_chat_threads_select ON chat_threads
     FOR SELECT TO authenticated
     USING (can_access_chat_thread(id));
+DROP POLICY IF EXISTS rls_chat_threads_insert ON chat_threads;
 CREATE POLICY rls_chat_threads_insert ON chat_threads
     FOR INSERT TO authenticated
     WITH CHECK (
@@ -2560,17 +2685,21 @@ CREATE POLICY rls_chat_threads_insert ON chat_threads
             OR (can_access_tenant(tenant_id) AND can_access_hospital(hospital_id) AND thread_type <> 'CROSS_HOSPITAL')
         )
     );
+DROP POLICY IF EXISTS rls_chat_threads_update ON chat_threads;
 CREATE POLICY rls_chat_threads_update ON chat_threads
     FOR UPDATE TO authenticated
     USING (can_access_chat_thread(id))
     WITH CHECK (can_access_chat_thread(id));
+DROP POLICY IF EXISTS rls_chat_threads_delete ON chat_threads;
 CREATE POLICY rls_chat_threads_delete ON chat_threads
     FOR DELETE TO authenticated
     USING (is_super_admin());
 
+DROP POLICY IF EXISTS rls_chat_messages_select ON chat_messages;
 CREATE POLICY rls_chat_messages_select ON chat_messages
     FOR SELECT TO authenticated
     USING (can_access_chat_thread(thread_id));
+DROP POLICY IF EXISTS rls_chat_messages_insert ON chat_messages;
 CREATE POLICY rls_chat_messages_insert ON chat_messages
     FOR INSERT TO authenticated
     WITH CHECK (
@@ -2578,6 +2707,7 @@ CREATE POLICY rls_chat_messages_insert ON chat_messages
         AND sender_id = (SELECT auth.uid())
         AND can_access_chat_thread(thread_id)
     );
+DROP POLICY IF EXISTS rls_chat_messages_update ON chat_messages;
 CREATE POLICY rls_chat_messages_update ON chat_messages
     FOR UPDATE TO authenticated
     USING (can_access_chat_thread(thread_id))
@@ -2587,22 +2717,27 @@ CREATE POLICY rls_chat_messages_update ON chat_messages
 -- 7. AI REQUESTS LOG (APPEND-ONLY) & USAGE TRACKING POLICIES
 -- ============================================================================
 
+DROP POLICY IF EXISTS rls_ai_log_select ON ai_requests_log;
 CREATE POLICY rls_ai_log_select ON ai_requests_log
     FOR SELECT TO authenticated
     USING (
         is_super_admin()
         OR (can_access_tenant(tenant_id) AND (user_id = (SELECT auth.uid()) OR has_permission('audit.view')))
     );
+DROP POLICY IF EXISTS rls_ai_log_insert ON ai_requests_log;
 CREATE POLICY rls_ai_log_insert ON ai_requests_log
     FOR INSERT TO authenticated
     WITH CHECK (can_access_tenant(tenant_id) AND user_id = (SELECT auth.uid()) AND has_permission('ai.use'));
 
+DROP POLICY IF EXISTS rls_usage_tracking_select ON usage_tracking;
 CREATE POLICY rls_usage_tracking_select ON usage_tracking
     FOR SELECT TO authenticated
     USING (can_access_tenant(tenant_id) AND has_permission('analytics.view'));
+DROP POLICY IF EXISTS rls_usage_tracking_insert ON usage_tracking;
 CREATE POLICY rls_usage_tracking_insert ON usage_tracking
     FOR INSERT TO authenticated
     WITH CHECK (is_admin() AND can_access_tenant(tenant_id));
+DROP POLICY IF EXISTS rls_usage_tracking_update ON usage_tracking;
 CREATE POLICY rls_usage_tracking_update ON usage_tracking
     FOR UPDATE TO authenticated
     USING (is_admin() AND can_access_tenant(tenant_id))

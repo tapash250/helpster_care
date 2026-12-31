@@ -5,6 +5,7 @@
 -- Required extensions ------------------------------------------------------
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "btree_gist";
 
 -- Shared trigger: keep updated_at fresh on every UPDATE (§191).
 CREATE OR REPLACE FUNCTION set_updated_at()
