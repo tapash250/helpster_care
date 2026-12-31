@@ -5,64 +5,131 @@ import 'package:syncfusion_flutter_charts/charts.dart';
 
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/radius.dart';
+import 'package:helpster_care/core/services/tenant_context_provider.dart';
 import 'package:helpster_care/shared/widgets/widgets.dart';
-import 'package:helpster_care/features/dashboard/models/dashboard_metrics.dart';
-import 'package:helpster_care/features/dashboard/controllers/dashboard_controller.dart';
+import 'package:helpster_care/features/dashboard/providers/dashboard_provider.dart';
 import 'package:helpster_care/features/dashboard/widgets/metrics_grid.dart';
 import 'package:helpster_care/features/dashboard/widgets/recent_activity_list.dart';
 import 'package:helpster_care/features/dashboard/widgets/quick_actions.dart';
 
-/// Main dashboard screen — landing page after authentication.
+/// Main dashboard screen — landing page inside [HelpsterAppShell].
 ///
-/// Displays analytics summary with metric cards, charts, recent activity,
-/// and quick action buttons. All states are handled: loading → error → data → empty.
+/// Displays the active hospital pavilion banner, sync mode badge, metric cards,
+/// analytics charts, recent activity, and quick action buttons.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final metricsAsync = ref.watch(dashboardControllerProvider);
+    final repo = ref.watch(dashboardRepositoryProvider);
+    final appCtx = ref.watch(appContextProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard'),
-        centerTitle: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () =>
+    return AsyncValueWidget<DashboardMetrics>(
+      value: metricsAsync,
+      loading: const Center(child: CircularProgressIndicator()),
+      error: (err, stack) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: ErrorBanner(
+            message: err.toString(),
+            onRetry: () =>
                 ref.read(dashboardControllerProvider.notifier).refresh(),
           ),
-        ],
+        ),
       ),
-      body: AsyncValueWidget<DashboardMetrics>(
-        value: metricsAsync,
-        loading: const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => ErrorBanner(
-          message: err.toString(),
-          onRetry: () =>
+      data: (metrics) => RefreshIndicator(
+        onRefresh: () =>
+            ref.read(dashboardControllerProvider.notifier).refresh(),
+        child: _DashboardContent(
+          metrics: metrics,
+          appCtx: appCtx,
+          isOfflineFallback: repo.isUsingOfflineFallback,
+          onRefresh: () =>
               ref.read(dashboardControllerProvider.notifier).refresh(),
         ),
-        data: (metrics) => _DashboardContent(metrics: metrics),
       ),
     );
   }
 }
 
 class _DashboardContent extends StatelessWidget {
-  const _DashboardContent({required this.metrics});
+  const _DashboardContent({
+    required this.metrics,
+    required this.appCtx,
+    required this.isOfflineFallback,
+    required this.onRefresh,
+  });
 
   final DashboardMetrics metrics;
+  final AppContextState appCtx;
+  final bool isOfflineFallback;
+  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: AppSpacing.sm),
+          HospitalPavilionBanner(
+            tenant: appCtx.activeTenant,
+            hospital: appCtx.activeHospital,
+            roleCode: appCtx.activeRoleCode,
+            onSwitchTap: onRefresh,
+          ),
+
+          if (isOfflineFallback)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondaryContainer.withValues(
+                    alpha: 0.45,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_off_rounded,
+                      size: 16,
+                      color: theme.colorScheme.onSecondaryContainer,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        'Offline-first workspace active · Sign in after DB migration for live sync',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => context.go('/login'),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      child: const Text('Sign In'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+          const SizedBox(height: AppSpacing.xs),
 
           // Quick actions row
           QuickActions(

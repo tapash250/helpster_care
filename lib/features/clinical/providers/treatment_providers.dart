@@ -7,7 +7,9 @@ import '../repositories/treatment_repository.dart';
 /// Provider for the TreatmentRepository.
 final treatmentRepositoryProvider = Provider<TreatmentRepository>((ref) {
   final supabase = ref.watch(supabaseServiceProvider);
-  return TreatmentRepository(supabaseClient: supabase.client);
+  return TreatmentRepository(
+    supabaseClient: supabase.isInitialized ? supabase.client : null,
+  );
 });
 
 /// Provider for the filtered treatment list.

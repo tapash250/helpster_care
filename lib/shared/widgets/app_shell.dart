@@ -154,15 +154,22 @@ class HelpsterAppShell extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: AppSpacing.sm,
+        leadingWidth: isWide ? null : 44,
+        titleSpacing: isWide ? AppSpacing.sm : 0,
         title: Row(
           children: [
-            Image.asset(
-              'assets/images/brand_wordmark.png',
-              height: 26,
-              fit: BoxFit.contain,
-              semanticLabel: 'Helpster Care',
-              errorBuilder: (_, _, _) => const Text('Helpster Care'),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Image.asset(
+                  'assets/images/brand_wordmark.png',
+                  height: isWide ? 26 : 22,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Helpster Care',
+                  errorBuilder: (_, _, _) => const Text('Helpster Care'),
+                ),
+              ),
             ),
             if (isWide) ...[
               const SizedBox(width: AppSpacing.lg),
@@ -171,7 +178,8 @@ class HelpsterAppShell extends ConsumerWidget {
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: TextField(
                     decoration: InputDecoration(
-                      hintText: 'Search patients, PAT IDs, invoices, hospitals, doctors...',
+                      hintText:
+                          'Search patients, PAT IDs, invoices, hospitals, doctors...',
                       prefixIcon: const Icon(Icons.search_rounded, size: 18),
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
@@ -194,27 +202,30 @@ class HelpsterAppShell extends ConsumerWidget {
           ],
         ),
         actions: [
-          // Hospital / Tenant switcher chip
-          ActionChip(
-            avatar: const Icon(Icons.local_hospital_outlined, size: 16),
-            label: Text(appCtx.activeHospital.code),
-            onPressed: () => _showContextSwitcher(context, ref),
+          // Compact Hospital / Tenant switcher pill
+          _CompactAppBarPill(
+            icon: Icons.local_hospital_outlined,
+            label: appCtx.activeHospital.code,
+            tooltip: 'Switch Hospital / Organization',
+            onTap: () => _showContextSwitcher(context, ref),
           ),
-          const SizedBox(width: AppSpacing.xs),
-          // Bilingual EN / বাংলা toggle chip
-          ActionChip(
-            label: Text(appCtx.isBangla ? 'EN' : 'বাং'),
-            onPressed: () =>
-                ref.read(appContextProvider.notifier).toggleLocale(),
+          const SizedBox(width: 6),
+          // Compact Bilingual EN / বাংলা pill
+          _CompactAppBarPill(
+            label: appCtx.isBangla ? 'EN' : 'বাং',
+            tooltip: 'Switch Language (EN / বাংলা)',
+            onTap: () => ref.read(appContextProvider.notifier).toggleLocale(),
           ),
-          const SizedBox(width: AppSpacing.xs),
-          // Harmonized Light/Dark Glowing Toggle
+          const SizedBox(width: 6),
+          // Harmonized Light/Dark Glowing Toggle (compact on mobile)
           GlowingThemeToggle(
             isDark: isDark,
+            width: isWide ? 56 : 46,
+            height: isWide ? 30 : 26,
             onToggle: (dark) =>
                 ref.read(appContextProvider.notifier).toggleDarkMode(dark),
           ),
-          const SizedBox(width: AppSpacing.xs),
+          const SizedBox(width: 8),
         ],
       ),
       drawer: isWide ? null : _ModuleDrawer(currentPath: currentPath),
@@ -545,4 +556,56 @@ class _NavItem {
   final String path;
   final String label;
   final IconData icon;
+}
+
+class _CompactAppBarPill extends StatelessWidget {
+  const _CompactAppBarPill({
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.tooltip,
+  });
+
+  final IconData? icon;
+  final String label;
+  final String? tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final pill = Material(
+      color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.7),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.75),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 13, color: theme.colorScheme.primary),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return tooltip == null ? pill : Tooltip(message: tooltip!, child: pill);
+  }
 }

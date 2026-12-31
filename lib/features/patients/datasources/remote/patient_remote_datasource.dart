@@ -13,15 +13,18 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Datasource for remote patient operations via Supabase REST.
 class PatientRemoteDatasource {
-  PatientRemoteDatasource({required SupabaseService supabase})
-      : _client = supabase.client;
+  PatientRemoteDatasource({SupabaseService? supabase})
+      : _supabase = supabase ?? SupabaseService.instance;
 
-  final SupabaseClient _client;
+  final SupabaseService _supabase;
+
+  SupabaseClient get _client => _supabase.client;
 
   // ── Patients ────────────────────────────────────────────────────
 
   /// Upsert a patient to Supabase (bypasses local sync).
   Future<void> upsertPatient(Patient patient) async {
+    if (!_supabase.isInitialized) return;
     await _client.from('patients').upsert(<String, dynamic>{
       'id': patient.id,
       'patient_id': patient.patientId,

@@ -7,7 +7,9 @@ import '../repositories/notification_repository.dart';
 final notificationRepositoryProvider =
     Provider<NotificationRepository>((ref) {
   final supabase = ref.watch(supabaseServiceProvider);
-  return NotificationRepository(supabaseClient: supabase.client);
+  return NotificationRepository(
+    supabaseClient: supabase.isInitialized ? supabase.client : null,
+  );
 });
 
 /// Provider for the notification list.
