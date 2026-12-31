@@ -18,6 +18,7 @@
 # Keep Google Tink / EncryptedSharedPreferences used by flutter_secure_storage
 -keep class com.google.crypto.tink.** { *; }
 -dontwarn com.google.crypto.tink.**
+-dontwarn com.google.android.play.core.**
 -dontwarn org.joda.time.**
 -dontwarn javax.annotation.**
 
