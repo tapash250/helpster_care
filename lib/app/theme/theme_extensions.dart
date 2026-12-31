@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Semantic color tokens for Helpster Care v2.0.0.
+/// Semantic color tokens for Helpster Care v2.0.0 — matched to the official
+/// Helpster Care reference visual system (Light Alabaster & Dark Forest).
 ///
 /// Consumed exclusively via `Theme.of(context).extension<HelpsterColors>()!`
 /// so widgets never hardcode raw `Colors.*` values (AGENTS.md §8).
@@ -23,6 +24,22 @@ class HelpsterColors extends ThemeExtension<HelpsterColors> {
     required this.stripeTrack,
     required this.stripeFill,
     required this.borderSubtle,
+    required this.canvas,
+    required this.shell,
+    required this.card,
+    required this.subcard,
+    required this.borderStrong,
+    required this.ink,
+    required this.muted,
+    required this.subtle,
+    required this.brandTeal,
+    required this.brandTealBright,
+    required this.brandTealSoft,
+    required this.brandTealBorder,
+    required this.heroStart,
+    required this.heroMid,
+    required this.heroEnd,
+    required this.heroBorder,
   });
 
   final Color success;
@@ -42,44 +59,94 @@ class HelpsterColors extends ThemeExtension<HelpsterColors> {
   final Color stripeFill;
   final Color borderSubtle;
 
-  /// Light mode semantic tokens (Sea-Glass Mint & Clinical Emerald).
+  // Reference prototype surface & hero tokens
+  final Color canvas;
+  final Color shell;
+  final Color card;
+  final Color subcard;
+  final Color borderStrong;
+  final Color ink;
+  final Color muted;
+  final Color subtle;
+  final Color brandTeal;
+  final Color brandTealBright;
+  final Color brandTealSoft;
+  final Color brandTealBorder;
+  final Color heroStart;
+  final Color heroMid;
+  final Color heroEnd;
+  final Color heroBorder;
+
+  /// Light mode semantic tokens matching `res/values/colors.xml` & `UiTokens.Palette.light()`.
   static const HelpsterColors light = HelpsterColors(
-    success: Color(0xFF0F8B6D),
+    success: Color(0xFF15803D),
     onSuccess: Color(0xFFFFFFFF),
-    warning: Color(0xFFD97706),
+    warning: Color(0xFFB45309),
     onWarning: Color(0xFFFFFFFF),
     danger: Color(0xFFDC2626),
     onDanger: Color(0xFFFFFFFF),
-    info: Color(0xFF0284C7),
+    info: Color(0xFF1D4ED8),
     onInfo: Color(0xFFFFFFFF),
     icuLock: Color(0xFF7C3AED),
     aiAccent: Color(0xFF0E7C7B),
     aiGlow: Color(0xFFF59E0B),
-    toggleTrack: Color(0xFFD6ECE8),
+    toggleTrack: Color(0xFFD8ECE8),
     toggleKnob: Color(0xFFFFFFFF),
-    stripeTrack: Color(0xFFE5F1EF),
+    stripeTrack: Color(0xFFE6F4F3),
     stripeFill: Color(0xFF0E7C7B),
-    borderSubtle: Color(0xFFCCE0DD),
+    borderSubtle: Color(0xFFE5EAEE),
+    canvas: Color(0xFFEEF1F4),
+    shell: Color(0xFFF7F9FA),
+    card: Color(0xFFFFFFFF),
+    subcard: Color(0xFFF8FAFB),
+    borderStrong: Color(0xFFCFD9DF),
+    ink: Color(0xFF10201F),
+    muted: Color(0xFF5C6F6D),
+    subtle: Color(0xFF7F918F),
+    brandTeal: Color(0xFF0E7C7B),
+    brandTealBright: Color(0xFF5EEAD4),
+    brandTealSoft: Color(0xFFE6F4F3),
+    brandTealBorder: Color(0xFFB5DDDA),
+    heroStart: Color(0xFF062825),
+    heroMid: Color(0xFF0B3C37),
+    heroEnd: Color(0xFF09302C),
+    heroBorder: Color(0xFF18544E),
   );
 
-  /// Dark mode semantic tokens (Forest Emerald & Luminous Amber).
+  /// Dark mode semantic tokens matching `res/values-night/colors.xml` & `UiTokens.Palette.dark()`.
   static const HelpsterColors dark = HelpsterColors(
-    success: Color(0xFF34D399),
+    success: Color(0xFF86EFAC),
     onSuccess: Color(0xFF042F26),
-    warning: Color(0xFFFBBF24),
+    warning: Color(0xFFFCD34D),
     onWarning: Color(0xFF2D1B00),
-    danger: Color(0xFFF87171),
+    danger: Color(0xFFFCA5A5),
     onDanger: Color(0xFF3B0A0A),
-    info: Color(0xFF38BDF8),
+    info: Color(0xFF93C5FD),
     onInfo: Color(0xFF06253A),
     icuLock: Color(0xFFA78BFA),
-    aiAccent: Color(0xFF14B8A6),
+    aiAccent: Color(0xFF5EEAD4),
     aiGlow: Color(0xFFF59E0B),
-    toggleTrack: Color(0xFF0A3D38),
-    toggleKnob: Color(0xFF062825),
-    stripeTrack: Color(0xFF103431),
+    toggleTrack: Color(0xFF0A3833),
+    toggleKnob: Color(0xFF1C665D),
+    stripeTrack: Color(0xFF164844),
     stripeFill: Color(0xFF14B8A6),
-    borderSubtle: Color(0xFF1C4E49),
+    borderSubtle: Color(0xFF203634),
+    canvas: Color(0xFF091111),
+    shell: Color(0xFF0E1818),
+    card: Color(0xFF132120),
+    subcard: Color(0xFF182A29),
+    borderStrong: Color(0xFF2E4B48),
+    ink: Color(0xFFEDF4F3),
+    muted: Color(0xFF9AB0AD),
+    subtle: Color(0xFF768F8C),
+    brandTeal: Color(0xFF0E7C7B),
+    brandTealBright: Color(0xFF5EEAD4),
+    brandTealSoft: Color(0xFF133634),
+    brandTealBorder: Color(0xFF1F5A56),
+    heroStart: Color(0xFF062825),
+    heroMid: Color(0xFF0B3C37),
+    heroEnd: Color(0xFF09302C),
+    heroBorder: Color(0xFF18544E),
   );
 
   @override
@@ -100,6 +167,22 @@ class HelpsterColors extends ThemeExtension<HelpsterColors> {
     Color? stripeTrack,
     Color? stripeFill,
     Color? borderSubtle,
+    Color? canvas,
+    Color? shell,
+    Color? card,
+    Color? subcard,
+    Color? borderStrong,
+    Color? ink,
+    Color? muted,
+    Color? subtle,
+    Color? brandTeal,
+    Color? brandTealBright,
+    Color? brandTealSoft,
+    Color? brandTealBorder,
+    Color? heroStart,
+    Color? heroMid,
+    Color? heroEnd,
+    Color? heroBorder,
   }) {
     return HelpsterColors(
       success: success ?? this.success,
@@ -118,6 +201,22 @@ class HelpsterColors extends ThemeExtension<HelpsterColors> {
       stripeTrack: stripeTrack ?? this.stripeTrack,
       stripeFill: stripeFill ?? this.stripeFill,
       borderSubtle: borderSubtle ?? this.borderSubtle,
+      canvas: canvas ?? this.canvas,
+      shell: shell ?? this.shell,
+      card: card ?? this.card,
+      subcard: subcard ?? this.subcard,
+      borderStrong: borderStrong ?? this.borderStrong,
+      ink: ink ?? this.ink,
+      muted: muted ?? this.muted,
+      subtle: subtle ?? this.subtle,
+      brandTeal: brandTeal ?? this.brandTeal,
+      brandTealBright: brandTealBright ?? this.brandTealBright,
+      brandTealSoft: brandTealSoft ?? this.brandTealSoft,
+      brandTealBorder: brandTealBorder ?? this.brandTealBorder,
+      heroStart: heroStart ?? this.heroStart,
+      heroMid: heroMid ?? this.heroMid,
+      heroEnd: heroEnd ?? this.heroEnd,
+      heroBorder: heroBorder ?? this.heroBorder,
     );
   }
 
@@ -141,6 +240,22 @@ class HelpsterColors extends ThemeExtension<HelpsterColors> {
       stripeTrack: Color.lerp(stripeTrack, other.stripeTrack, t)!,
       stripeFill: Color.lerp(stripeFill, other.stripeFill, t)!,
       borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
+      canvas: Color.lerp(canvas, other.canvas, t)!,
+      shell: Color.lerp(shell, other.shell, t)!,
+      card: Color.lerp(card, other.card, t)!,
+      subcard: Color.lerp(subcard, other.subcard, t)!,
+      borderStrong: Color.lerp(borderStrong, other.borderStrong, t)!,
+      ink: Color.lerp(ink, other.ink, t)!,
+      muted: Color.lerp(muted, other.muted, t)!,
+      subtle: Color.lerp(subtle, other.subtle, t)!,
+      brandTeal: Color.lerp(brandTeal, other.brandTeal, t)!,
+      brandTealBright: Color.lerp(brandTealBright, other.brandTealBright, t)!,
+      brandTealSoft: Color.lerp(brandTealSoft, other.brandTealSoft, t)!,
+      brandTealBorder: Color.lerp(brandTealBorder, other.brandTealBorder, t)!,
+      heroStart: Color.lerp(heroStart, other.heroStart, t)!,
+      heroMid: Color.lerp(heroMid, other.heroMid, t)!,
+      heroEnd: Color.lerp(heroEnd, other.heroEnd, t)!,
+      heroBorder: Color.lerp(heroBorder, other.heroBorder, t)!,
     );
   }
 }

@@ -22,7 +22,11 @@ void main() {
 
       expect(find.byType(HelpsterAppShell), findsOneWidget);
       expect(find.bySemanticsLabel('Helpster Care'), findsOneWidget);
-      expect(find.text('DMCH'), findsOneWidget);
+      expect(find.text('Care Coordination Hub'), findsOneWidget);
+      expect(find.text('Total Patients'), findsOneWidget);
+      expect(find.text('Bed Occupancy'), findsOneWidget);
+      expect(find.text('Featured Patient Spotlight'), findsOneWidget);
+      expect(find.text('SA'), findsOneWidget);
       expect(find.textContaining('PostgrestException'), findsNothing);
     },
   );

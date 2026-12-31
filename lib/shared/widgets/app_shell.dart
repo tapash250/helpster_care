@@ -1,20 +1,26 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/theme_extensions.dart';
 import 'package:helpster_care/core/services/tenant_context_provider.dart';
+import 'package:helpster_care/shared/widgets/glowing_press_button.dart';
 import 'package:helpster_care/shared/widgets/glowing_theme_toggle.dart';
 import 'package:helpster_care/shared/widgets/permission_gate.dart';
 
-/// Adaptive Material 3 navigation shell for Helpster Care v2.0.0 (AGENTS.md §8).
+/// Adaptive Material 3 navigation shell visually matched to the official
+/// Helpster Care Android prototype (`MainActivity.java`):
 ///
-/// - Mobile (< 840dp): Top App Bar (3D Wordmark, EN/BN toggle, GlowingThemeToggle,
-///   Tenant/Hospital switcher) + Drawer for all 18 modules + symmetrical 5-slot
-///   Bottom Navigation Bar with raised centered Helpster Care Logo AI button.
-/// - Tablet / Web (>= 840dp): Collapsible NavigationRail + Global Search bar.
+/// - Always-Dark-Forest (`#062825`) Top App Bar with:
+///   - `34×34` rounded squircle official app logo badge (opens full 18-module drawer)
+///   - Official 3D `Helpster Care` wordmark + mint role/hospital scope subtitle
+///   - Harmonized `বাং/EN` pill, `GlowingThemeToggle`, and `#5EEAD4` Role Initials avatar
+/// - Symmetrical 5-slot Bottom Navigation Bar:
+///   `[ Overview ] [ Patients (badge) ] (( [LOGO] AI )) [ Hospitals ] [ Chat (badge) ]`
+/// - Contextual Extended Floating Action Button (`+ New Patient` / `+ Hospital` / `+ New Group`)
+///   with pressed-only orbiting glowing rim effect across every interactive control.
 class HelpsterAppShell extends ConsumerWidget {
   const HelpsterAppShell({
     super.key,
@@ -26,209 +32,381 @@ class HelpsterAppShell extends ConsumerWidget {
   final Widget child;
 
   static const List<_NavItem> _primaryBottomItems = <_NavItem>[
-    _NavItem(path: '/', label: 'Overview', icon: Icons.dashboard_rounded),
+    _NavItem(
+      path: '/',
+      labelEn: 'Overview',
+      labelBn: 'ওভারভিউ',
+      icon: Icons.grid_view_rounded,
+    ),
     _NavItem(
       path: '/patients',
-      label: 'Patients',
-      icon: Icons.people_alt_rounded,
+      labelEn: 'Patients',
+      labelBn: 'রোগী',
+      icon: Icons.people_outline_rounded,
+      badgeCount: 4,
     ),
     _NavItem(
       path: '/ai-copilot',
-      label: 'Helpster AI',
+      labelEn: 'AI',
+      labelBn: 'এআই',
       icon: Icons.auto_awesome_rounded,
     ),
     _NavItem(
-      path: '/document-studio',
-      label: 'Studio',
-      icon: Icons.description_rounded,
+      path: '/hospitals',
+      labelEn: 'Hospitals',
+      labelBn: 'হাসপাতাল',
+      icon: Icons.local_hospital_outlined,
     ),
     _NavItem(
       path: '/staff-chat',
-      label: 'Chat',
-      icon: Icons.chat_bubble_rounded,
+      labelEn: 'Chat',
+      labelBn: 'চ্যাট',
+      icon: Icons.chat_bubble_outline_rounded,
+      badgeCount: 2,
     ),
   ];
 
   static const List<_NavItem> _drawerModules = <_NavItem>[
     _NavItem(
       path: '/',
-      label: 'Dashboard Overview',
+      labelEn: 'Dashboard Overview',
+      labelBn: 'ড্যাশবোর্ড ওভারভিউ',
       icon: Icons.dashboard_rounded,
     ),
     _NavItem(
       path: '/patients',
-      label: 'Patients & Intake',
+      labelEn: 'Patients & Intake',
+      labelBn: 'রোগী ও নিবন্ধন',
       icon: Icons.people_alt_rounded,
     ),
     _NavItem(
       path: '/patient-timeline',
-      label: 'Patient Timeline',
+      labelEn: 'Patient Timeline',
+      labelBn: 'রোগীর টাইমলাইন',
       icon: Icons.timeline_rounded,
     ),
     _NavItem(
       path: '/treatments',
-      label: 'Treatments & OT',
+      labelEn: 'Treatments & OT',
+      labelBn: 'চিকিৎসা ও ওটি',
       icon: Icons.medical_services_rounded,
     ),
     _NavItem(
       path: '/hospitals',
-      label: 'Hospitals & Bed Map',
+      labelEn: 'Hospitals & Bed Map',
+      labelBn: 'হাসপাতাল ও বেড ম্যাপ',
       icon: Icons.local_hospital_rounded,
     ),
     _NavItem(
       path: '/doctors',
-      label: 'Doctors Directory',
+      labelEn: 'Doctors Directory',
+      labelBn: 'চিকিৎসক তালিকা',
       icon: Icons.badge_rounded,
     ),
     _NavItem(
       path: '/approvals',
-      label: 'Approvals Desk',
+      labelEn: 'Approvals Desk',
+      labelBn: 'অনুমোদন ডেস্ক',
       icon: Icons.verified_user_rounded,
     ),
     _NavItem(
       path: '/documents',
-      label: 'Medical Vault',
+      labelEn: 'Medical Vault',
+      labelBn: 'মেডিকেল ডকুমেন্ট',
       icon: Icons.folder_special_rounded,
     ),
     _NavItem(
       path: '/document-studio',
-      label: 'Document Studio & QR',
+      labelEn: 'Document Studio & QR',
+      labelBn: 'ডকুমেন্ট স্টুডিও ও কিউআর',
       icon: Icons.description_rounded,
     ),
     _NavItem(
       path: '/payments',
-      label: 'Bangladesh Payments',
+      labelEn: 'Bangladesh Payments',
+      labelBn: 'পেমেন্টস (bKash/Nagad)',
       icon: Icons.payments_rounded,
     ),
     _NavItem(
       path: '/staff-chat',
-      label: 'Hospital Staff Chat',
+      labelEn: 'Hospital Staff Chat',
+      labelBn: 'হাসপাতাল স্টাফ চ্যাট',
       icon: Icons.chat_bubble_rounded,
     ),
     _NavItem(
       path: '/ai-copilot',
-      label: 'Helpster AI Copilot',
+      labelEn: 'Helpster AI Copilot',
+      labelBn: 'হেল্পস্টার এআই',
       icon: Icons.auto_awesome_rounded,
     ),
     _NavItem(
       path: '/notifications',
-      label: 'Notifications',
+      labelEn: 'Notifications',
+      labelBn: 'বিজ্ঞপ্তি',
       icon: Icons.notifications_rounded,
     ),
     _NavItem(
       path: '/reports',
-      label: 'Reports & Export',
+      labelEn: 'Reports & Export',
+      labelBn: 'রিপোর্ট ও এক্সপোর্ট',
       icon: Icons.assessment_rounded,
     ),
     _NavItem(
       path: '/analytics',
-      label: 'Analytics & Quotas',
+      labelEn: 'Analytics & Quotas',
+      labelBn: 'বিশ্লেষণ ও কোটা',
       icon: Icons.insights_rounded,
     ),
     _NavItem(
       path: '/audit',
-      label: 'Compliance Audit Log',
+      labelEn: 'Compliance Audit Log',
+      labelBn: 'অডিট লগ',
       icon: Icons.policy_rounded,
     ),
     _NavItem(
       path: '/settings',
-      label: 'Settings & Sync',
+      labelEn: 'Settings & Sync',
+      labelBn: 'সেটিংস ও সিঙ্ক',
       icon: Icons.settings_rounded,
     ),
   ];
 
   int _selectedBottomIndex() {
-    if (currentPath.startsWith('/patients')) return 1;
+    if (currentPath.startsWith('/patients') ||
+        currentPath.startsWith('/approvals')) {
+      return 1;
+    }
     if (currentPath.startsWith('/ai-copilot')) return 2;
-    if (currentPath.startsWith('/document-studio')) return 3;
+    if (currentPath.startsWith('/hospitals') ||
+        currentPath.startsWith('/document-studio') ||
+        currentPath.startsWith('/payments')) {
+      return 3;
+    }
     if (currentPath.startsWith('/staff-chat')) return 4;
     return 0;
+  }
+
+  String _roleInitials(String roleCode) {
+    switch (roleCode.toUpperCase()) {
+      case 'SUPER_ADMIN':
+        return 'SA';
+      case 'ADMIN':
+        return 'AD';
+      case 'CASE_MANAGER':
+        return 'CM';
+      case 'DOCTOR':
+        return 'DR';
+      case 'FIELD_OFFICER':
+        return 'FO';
+      case 'VOLUNTEER':
+        return 'VL';
+      case 'AUDITOR':
+        return 'AU';
+      default:
+        return 'HC';
+    }
+  }
+
+  String _roleLabel(String roleCode, bool isBn) {
+    switch (roleCode.toUpperCase()) {
+      case 'SUPER_ADMIN':
+        return isBn ? 'সুপার অ্যাডমিন' : 'Super Admin';
+      case 'ADMIN':
+        return isBn ? 'অ্যাডমিন' : 'Admin';
+      case 'CASE_MANAGER':
+        return isBn ? 'কেস ম্যানেজার' : 'Case Manager';
+      case 'DOCTOR':
+        return isBn ? 'চিকিৎসক' : 'Doctor';
+      case 'FIELD_OFFICER':
+        return isBn ? 'ফিল্ড অফিসার' : 'Field Officer';
+      case 'VOLUNTEER':
+        return isBn ? 'স্বেচ্ছাসেবক' : 'Volunteer';
+      case 'AUDITOR':
+        return isBn ? 'অডিটর' : 'Auditor';
+      default:
+        return roleCode;
+    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appCtx = ref.watch(appContextProvider);
+    final semantic = context.helpsterColors;
     final isWide = MediaQuery.sizeOf(context).width >= 840;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isBn = appCtx.isBangla;
     final selectedIdx = _selectedBottomIndex();
+    final showFab = !currentPath.startsWith('/ai-copilot') &&
+        !currentPath.startsWith('/login');
+
+    final scopeShort = appCtx.isSuperAdmin
+        ? (isBn ? 'সকল হাসপাতাল' : 'All Hospitals')
+        : appCtx.activeHospital.name;
+    final roleSubtitle =
+        '${_roleLabel(appCtx.activeRoleCode, isBn)} · $scopeShort';
 
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: isWide ? null : 44,
-        titleSpacing: isWide ? AppSpacing.sm : 0,
-        title: Row(
-          children: [
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Image.asset(
-                  'assets/images/brand_wordmark.png',
-                  height: isWide ? 26 : 22,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'Helpster Care',
-                  errorBuilder: (_, _, _) => const Text('Helpster Care'),
-                ),
-              ),
-            ),
-            if (isWide) ...[
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText:
-                          'Search patients, PAT IDs, invoices, hospitals, doctors...',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                    ),
-                    onSubmitted: (q) {
-                      if (q.trim().isNotEmpty) {
-                        context.go('/patients');
-                      }
+      backgroundColor: semantic.canvas,
+      drawer: isWide ? null : _ModuleDrawer(currentPath: currentPath),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(60),
+        child: Container(
+          color: semantic.heroStart,
+          child: SafeArea(
+            bottom: false,
+            child: Container(
+              height: 60,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  // 34x34 Official App Logo Squircle Badge (opens 18-module drawer)
+                  Builder(
+                    builder: (innerCtx) {
+                      return GlowingPressButton(
+                        borderRadius: 10,
+                        onTap: () {
+                          if (!isWide) {
+                            Scaffold.of(innerCtx).openDrawer();
+                          } else {
+                            context.go('/');
+                          }
+                        },
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: const Color(0x66FFCC66),
+                              width: 1.2,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.asset(
+                            'assets/images/brand_logo_icon.png',
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.health_and_safety_rounded,
+                              color: Color(0xFF5EEAD4),
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                      );
                     },
                   ),
-                ),
+                  const SizedBox(width: 9),
+
+                  // 3D Sculpted "Helpster Care" Wordmark + Mint Scope Subtitle
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: 20,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Image.asset(
+                              'assets/images/brand_wordmark.png',
+                              height: 20,
+                              fit: BoxFit.contain,
+                              semanticLabel: 'Helpster Care',
+                              errorBuilder: (_, _, _) => const Text(
+                                'Helpster Care',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          roleSubtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF8CD0C9),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+
+                  // Harmonized 34dp EN / বাংলা Pill Button
+                  GlowingPressButton(
+                    borderRadius: 99,
+                    onTap: () =>
+                        ref.read(appContextProvider.notifier).toggleLocale(),
+                    child: Container(
+                      height: 32,
+                      constraints: const BoxConstraints(minWidth: 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 9),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0x1DFFFFFF),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(color: const Color(0x445EEAD4)),
+                      ),
+                      child: Text(
+                        isBn ? 'EN' : 'বাং',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+
+                  // Harmonized 56x32 Glowing Light/Dark Capsule Toggle
+                  GlowingThemeToggle(
+                    isDark: isDark,
+                    width: 56,
+                    height: 32,
+                    onToggle: (dark) => ref
+                        .read(appContextProvider.notifier)
+                        .toggleDarkMode(dark),
+                  ),
+                  const SizedBox(width: 6),
+
+                  // Harmonized 34x34 Mint Role Initials Avatar (opens Role & Hospital Sheet)
+                  GlowingPressButton(
+                    borderRadius: 99,
+                    onTap: () => _showContextSwitcher(context, ref),
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF5EEAD4),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFA7F3D0)),
+                      ),
+                      child: Text(
+                        _roleInitials(appCtx.activeRoleCode),
+                        style: const TextStyle(
+                          color: Color(0xFF05221F),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ],
+            ),
+          ),
         ),
-        actions: [
-          // Compact Hospital / Tenant switcher pill
-          _CompactAppBarPill(
-            icon: Icons.local_hospital_outlined,
-            label: appCtx.activeHospital.code,
-            tooltip: 'Switch Hospital / Organization',
-            onTap: () => _showContextSwitcher(context, ref),
-          ),
-          const SizedBox(width: 6),
-          // Compact Bilingual EN / বাংলা pill
-          _CompactAppBarPill(
-            label: appCtx.isBangla ? 'EN' : 'বাং',
-            tooltip: 'Switch Language (EN / বাংলা)',
-            onTap: () => ref.read(appContextProvider.notifier).toggleLocale(),
-          ),
-          const SizedBox(width: 6),
-          // Harmonized Light/Dark Glowing Toggle (compact on mobile)
-          GlowingThemeToggle(
-            isDark: isDark,
-            width: isWide ? 56 : 46,
-            height: isWide ? 30 : 26,
-            onToggle: (dark) =>
-                ref.read(appContextProvider.notifier).toggleDarkMode(dark),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
-      drawer: isWide ? null : _ModuleDrawer(currentPath: currentPath),
       body: Row(
         children: [
           if (isWide)
@@ -241,7 +419,7 @@ class HelpsterAppShell extends ConsumerWidget {
                   .map(
                     (item) => NavigationRailDestination(
                       icon: Icon(item.icon),
-                      label: Text(item.label),
+                      label: Text(isBn ? item.labelBn : item.labelEn),
                     ),
                   )
                   .toList(),
@@ -262,43 +440,129 @@ class HelpsterAppShell extends ConsumerWidget {
           Expanded(
             child: Column(
               children: [
-                const OfflineSyncBanner(),
+                if (appCtx.isOffline)
+                  Container(
+                    width: double.infinity,
+                    color: const Color(0xFFB45309),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.wifi_off_rounded,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            isBn
+                                ? 'অফলাইন মোড · ${appCtx.pendingSyncCount}টি পরিবর্তন সারিবদ্ধ'
+                                : 'Offline Mode · ${appCtx.pendingSyncCount} mutation(s) queued',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        GlowingPressButton(
+                          borderRadius: 99,
+                          onTap: () => ref
+                              .read(appContextProvider.notifier)
+                              .setOffline(!appCtx.isOffline),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFDE68A),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              isBn ? 'সিঙ্ক করুন' : 'Reconnect & Sync',
+                              style: const TextStyle(
+                                color: Color(0xFF451A03),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Expanded(child: child),
               ],
             ),
           ),
         ],
       ),
+      floatingActionButton: showFab
+          ? _ContextualPrototypeFab(
+              currentPath: currentPath,
+              isBn: isBn,
+            )
+          : null,
       bottomNavigationBar: isWide
           ? null
-          : _SymmetricalAiBottomBar(
+          : _SymmetricalBottomBar(
+              items: _primaryBottomItems,
               selectedIndex: selectedIdx,
-              onTap: (idx) => context.go(_primaryBottomItems[idx].path),
+              isBn: isBn,
+              onSelect: (path) => context.go(path),
             ),
     );
   }
 
   void _showContextSwitcher(BuildContext context, WidgetRef ref) {
     final appCtx = ref.read(appContextProvider);
+    final semantic = context.helpsterColors;
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: semantic.card,
+      isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetCtx) {
         return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.lg,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Organization & Hospital Context',
-                  style: Theme.of(sheetCtx).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  'Organization, Hospital & Role Scope',
+                  style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: 4),
+                Text(
+                  'Except Super Admin, all roles are isolated to their assigned hospital via Supabase RLS.',
+                  style: Theme.of(sheetCtx).textTheme.bodySmall?.copyWith(
+                        color: semantic.muted,
+                      ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Active Organization',
+                  style: Theme.of(sheetCtx).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
                 Wrap(
-                  spacing: AppSpacing.sm,
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
                   children: appCtx.tenants.map((t) {
                     final selected = t.id == appCtx.activeTenantId;
                     return ChoiceChip(
@@ -308,35 +572,126 @@ class HelpsterAppShell extends ConsumerWidget {
                         ref
                             .read(appContextProvider.notifier)
                             .switchTenant(t.id);
-                        Navigator.of(sheetCtx).pop();
+                        Navigator.pop(sheetCtx);
                       },
                     );
                   }).toList(),
                 ),
-                const Divider(height: AppSpacing.lg),
-                ...appCtx.scopedHospitals.map((h) {
-                  final selected = h.id == appCtx.activeHospitalId;
-                  return ListTile(
-                    leading: Icon(
-                      selected
-                          ? Icons.check_circle_rounded
-                          : Icons.local_hospital_outlined,
-                      color: selected
-                          ? Theme.of(sheetCtx).colorScheme.primary
-                          : null,
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  appCtx.isSuperAdmin
+                      ? 'Hospital Context (Super Admin — All Hospitals)'
+                      : 'Assigned Hospital (RLS Isolated)',
+                  style: Theme.of(sheetCtx).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: appCtx.scopedHospitals.map((h) {
+                    final selected = h.id == appCtx.activeHospitalId;
+                    return ChoiceChip(
+                      label: Text('${h.code} · ${h.name}'),
+                      selected: selected,
+                      onSelected: (_) {
+                        ref
+                            .read(appContextProvider.notifier)
+                            .switchHospital(h.id);
+                        Navigator.pop(sheetCtx);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Switch Active Role (RBAC Preview)',
+                  style: Theme.of(sheetCtx).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: const <String>[
+                    'SUPER_ADMIN',
+                    'ADMIN',
+                    'CASE_MANAGER',
+                    'DOCTOR',
+                    'FIELD_OFFICER',
+                    'VOLUNTEER',
+                    'AUDITOR',
+                  ].map((r) {
+                    return ChoiceChip(
+                      label: Text(r.replaceAll('_', ' ')),
+                      selected: appCtx.activeRoleCode == r,
+                      onSelected: (_) {
+                        ref.read(appContextProvider.notifier).setActiveRole(r);
+                        Navigator.pop(sheetCtx);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GlowingPressButton(
+                        borderRadius: 12,
+                        onTap: () {
+                          Navigator.pop(sheetCtx);
+                          context.go('/settings');
+                        },
+                        child: Container(
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: semantic.subcard,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: semantic.borderStrong),
+                          ),
+                          child: Text(
+                            'Settings & Sync',
+                            style: TextStyle(
+                              color: semantic.ink,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    title: Text(h.name),
-                    subtitle: Text(
-                      '${h.division} • ${h.availableBeds}/${h.totalBeds} beds open • ${h.openIcuBeds} ICU',
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: GlowingPressButton(
+                        borderRadius: 12,
+                        onTap: () {
+                          Navigator.pop(sheetCtx);
+                          context.go('/login');
+                        },
+                        child: Container(
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: semantic.heroMid,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFF2DD4BF)),
+                          ),
+                          child: const Text(
+                            'Sign In / Switch',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    onTap: () {
-                      ref
-                          .read(appContextProvider.notifier)
-                          .switchHospital(h.id);
-                      Navigator.of(sheetCtx).pop();
-                    },
-                  );
-                }),
+                  ],
+                ),
               ],
             ),
           ),
@@ -346,71 +701,67 @@ class HelpsterAppShell extends ConsumerWidget {
   }
 }
 
-class _ModuleDrawer extends StatelessWidget {
-  const _ModuleDrawer({required this.currentPath});
+class _ContextualPrototypeFab extends StatelessWidget {
+  const _ContextualPrototypeFab({
+    required this.currentPath,
+    required this.isBn,
+  });
 
   final String currentPath;
+  final bool isBn;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Drawer(
-      child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                children: [
-                  ClipOval(
-                    child: Image.asset(
-                      'assets/images/brand_logo_icon.png',
-                      width: 40,
-                      height: 40,
-                      errorBuilder: (_, _, _) =>
-                          const Icon(Icons.health_and_safety_rounded, size: 36),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Helpster Care',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        'v2.0.0 Unified Suite',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+    final semantic = context.helpsterColors;
+    final isHospital = currentPath.startsWith('/hospitals');
+    final isChat = currentPath.startsWith('/staff-chat');
+    final isStudio = currentPath.startsWith('/document-studio');
+
+    final String label;
+    final VoidCallback onTap;
+    if (isChat) {
+      label = isBn ? 'নতুন গ্রুপ' : 'New Group';
+      onTap = () => context.go('/staff-chat');
+    } else if (isHospital) {
+      label = isBn ? 'নতুন হাসপাতাল' : 'Hospital';
+      onTap = () => context.push('/hospitals/create');
+    } else if (isStudio) {
+      label = isBn ? 'পেমেন্টস' : 'Payments';
+      onTap = () => context.go('/payments');
+    } else {
+      label = isBn ? 'নতুন রোগী' : 'New Patient';
+      onTap = () => context.push('/patients/create');
+    }
+
+    return GlowingPressButton(
+      borderRadius: 16,
+      onTap: onTap,
+      child: Container(
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: semantic.heroMid,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF2DD4BF)),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x44062825),
+              blurRadius: 12,
+              offset: Offset(0, 4),
             ),
-            const Divider(height: 1),
-            Expanded(
-              child: ListView.builder(
-                itemCount: HelpsterAppShell._drawerModules.length,
-                itemBuilder: (context, index) {
-                  final item = HelpsterAppShell._drawerModules[index];
-                  final selected = item.path == '/'
-                      ? currentPath == '/'
-                      : currentPath.startsWith(item.path);
-                  return ListTile(
-                    selected: selected,
-                    leading: Icon(item.icon),
-                    title: Text(item.label),
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      context.go(item.path);
-                    },
-                  );
-                },
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.add_rounded, color: Colors.white, size: 19),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -420,64 +771,196 @@ class _ModuleDrawer extends StatelessWidget {
   }
 }
 
-class _SymmetricalAiBottomBar extends StatelessWidget {
-  const _SymmetricalAiBottomBar({
+class _ModuleDrawer extends ConsumerWidget {
+  const _ModuleDrawer({required this.currentPath});
+
+  final String currentPath;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appCtx = ref.watch(appContextProvider);
+    final semantic = context.helpsterColors;
+    final isBn = appCtx.isBangla;
+
+    return Drawer(
+      backgroundColor: semantic.card,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[semantic.heroStart, semantic.heroMid],
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: const Color(0x66FFCC66),
+                        width: 1.2,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'assets/images/brand_logo_icon.png',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Image.asset(
+                          'assets/images/brand_wordmark.png',
+                          height: 20,
+                          fit: BoxFit.contain,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${appCtx.activeRoleCode} · ${appCtx.activeHospital.code}',
+                          style: const TextStyle(
+                            color: Color(0xFF8CD0C9),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                children: HelpsterAppShell._drawerModules.map((item) {
+                  final selected = item.path == '/'
+                      ? currentPath == '/'
+                      : currentPath.startsWith(item.path);
+                  final tile = ListTile(
+                    dense: true,
+                    leading: Icon(
+                      item.icon,
+                      color: selected ? semantic.aiAccent : semantic.muted,
+                    ),
+                    title: Text(
+                      isBn ? item.labelBn : item.labelEn,
+                      style: TextStyle(
+                        color: selected ? semantic.ink : semantic.muted,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    selected: selected,
+                    selectedTileColor: semantic.brandTealSoft,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.go(item.path);
+                    },
+                  );
+                  if (item.path == '/audit') {
+                    return PermissionGate(
+                      permission: 'audit.view',
+                      child: tile,
+                    );
+                  }
+                  return tile;
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Symmetrical 5-slot Bottom Navigation Bar with raised centered official
+/// Helpster Care Logo AI medallion matching `MainActivity.renderBottomNav`.
+class _SymmetricalBottomBar extends StatelessWidget {
+  const _SymmetricalBottomBar({
+    required this.items,
     required this.selectedIndex,
-    required this.onTap,
+    required this.isBn,
+    required this.onSelect,
   });
 
+  final List<_NavItem> items;
   final int selectedIndex;
-  final ValueChanged<int> onTap;
+  final bool isBn;
+  final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final semantic = context.helpsterColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: semantic.card,
         border: Border(top: BorderSide(color: semantic.borderSubtle)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x18000000),
+            blurRadius: 10,
+            offset: Offset(0, -2),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 68,
+          height: 64,
           child: Row(
-            children: List<Widget>.generate(
-              HelpsterAppShell._primaryBottomItems.length,
-              (index) {
-                final item = HelpsterAppShell._primaryBottomItems[index];
-                final active = index == selectedIndex;
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: List<Widget>.generate(items.length, (i) {
+              final item = items[i];
+              final active = i == selectedIndex;
+              final label = isBn ? item.labelBn : item.labelEn;
 
-                // Center slot (#2): Raised official Helpster Care logo AI medallion
-                if (index == 2) {
-                  return Expanded(
-                    child: InkWell(
-                      onTap: () => onTap(index),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            padding: const EdgeInsets.all(2),
+              // Exact center slot: Raised circular-squircle official App Logo AI medallion
+              if (i == 2) {
+                final ringColor = active
+                    ? const Color(0xFF5EEAD4)
+                    : const Color(0x88FFCC66);
+                return Expanded(
+                  child: GlowingPressButton(
+                    borderRadius: 26,
+                    onTap: () => onSelect(item.path),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Transform.translate(
+                          offset: const Offset(0, -10),
+                          child: Container(
+                            width: 46,
+                            height: 46,
+                            padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                color: active
-                                    ? semantic.aiGlow
-                                    : semantic.aiAccent,
-                                width: 2,
-                              ),
+                              color: active ? semantic.heroMid : semantic.card,
+                              border: Border.all(color: ringColor, width: 2),
                               boxShadow: <BoxShadow>[
                                 BoxShadow(
-                                  color:
-                                      (active
-                                              ? semantic.aiGlow
-                                              : semantic.aiAccent)
-                                          .withValues(alpha: 0.30),
-                                  blurRadius: 10,
+                                  color: ringColor.withValues(
+                                    alpha: active ? 0.55 : 0.30,
+                                  ),
+                                  blurRadius: active ? 12 : 6,
+                                  offset: const Offset(0, 2),
                                 ),
                               ],
                             ),
@@ -487,62 +970,113 @@ class _SymmetricalAiBottomBar extends StatelessWidget {
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => Icon(
                                   Icons.auto_awesome_rounded,
-                                  color: semantic.aiAccent,
+                                  color: semantic.brandTealBright,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.label,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: active
-                                  ? semantic.aiGlow
-                                  : theme.colorScheme.primary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                return Expanded(
-                  child: InkWell(
-                    onTap: () => onTap(index),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          item.icon,
-                          size: 22,
-                          color: active
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          item.label,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: active
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: active
-                                ? theme.colorScheme.primary
-                                : theme.colorScheme.onSurfaceVariant,
+                        Transform.translate(
+                          offset: const Offset(0, -6),
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: active
+                                  ? (isDark
+                                      ? semantic.brandTealBright
+                                      : semantic.brandTeal)
+                                  : semantic.muted,
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
                   ),
                 );
-              },
-            ),
+              }
+
+              final tint = active
+                  ? (isDark ? semantic.brandTealBright : semantic.brandTeal)
+                  : semantic.subtle;
+
+              return Expanded(
+                child: GlowingPressButton(
+                  borderRadius: 14,
+                  onTap: () => onSelect(item.path),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 50,
+                              height: 28,
+                              alignment: Alignment.center,
+                              decoration: active
+                                  ? BoxDecoration(
+                                      color: semantic.brandTealSoft,
+                                      borderRadius: BorderRadius.circular(99),
+                                      border: Border.all(
+                                        color: semantic.brandTealBorder,
+                                      ),
+                                    )
+                                  : null,
+                              child: Icon(item.icon, size: 20, color: tint),
+                            ),
+                            if (item.badgeCount > 0)
+                              Positioned(
+                                top: -2,
+                                right: 4,
+                                child: Container(
+                                  width: 16,
+                                  height: 16,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDC2626),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: semantic.card,
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    item.badgeCount > 9
+                                        ? '9+'
+                                        : '${item.badgeCount}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight:
+                                active ? FontWeight.w700 : FontWeight.w500,
+                            color: tint,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
           ),
         ),
       ),
@@ -551,61 +1085,17 @@ class _SymmetricalAiBottomBar extends StatelessWidget {
 }
 
 class _NavItem {
-  const _NavItem({required this.path, required this.label, required this.icon});
-
-  final String path;
-  final String label;
-  final IconData icon;
-}
-
-class _CompactAppBarPill extends StatelessWidget {
-  const _CompactAppBarPill({
-    required this.label,
-    required this.onTap,
-    this.icon,
-    this.tooltip,
+  const _NavItem({
+    required this.path,
+    required this.labelEn,
+    required this.labelBn,
+    required this.icon,
+    this.badgeCount = 0,
   });
 
-  final IconData? icon;
-  final String label;
-  final String? tooltip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final pill = Material(
-      color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.7),
-      shape: StadiumBorder(
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.75),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 13, color: theme.colorScheme.primary),
-                const SizedBox(width: 4),
-              ],
-              Text(
-                label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 11,
-                  letterSpacing: 0.2,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    return tooltip == null ? pill : Tooltip(message: tooltip!, child: pill);
-  }
+  final String path;
+  final String labelEn;
+  final String labelBn;
+  final IconData icon;
+  final int badgeCount;
 }

@@ -19,34 +19,55 @@ class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
+    final semantic = isDark ? HelpsterColors.dark : HelpsterColors.light;
     final scheme =
         ColorScheme.fromSeed(seedColor: _seed, brightness: brightness).copyWith(
-          surface: isDark ? const Color(0xFF062825) : const Color(0xFFF3F7F6),
+          primary: isDark ? semantic.brandTealBright : semantic.brandTeal,
+          onPrimary: isDark ? const Color(0xFF05221F) : Colors.white,
+          primaryContainer: semantic.brandTealSoft,
+          onPrimaryContainer:
+              isDark ? semantic.brandTealBright : semantic.brandTeal,
+          surface: semantic.canvas,
+          onSurface: semantic.ink,
+          onSurfaceVariant: semantic.muted,
+          surfaceContainerLowest: semantic.canvas,
+          surfaceContainerLow: semantic.shell,
+          surfaceContainer: semantic.card,
+          surfaceContainerHigh: semantic.subcard,
+          surfaceContainerHighest: semantic.subcard,
+          outline: semantic.borderStrong,
+          outlineVariant: semantic.borderSubtle,
         );
-    final semantic = isDark ? HelpsterColors.dark : HelpsterColors.light;
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
+      scaffoldBackgroundColor: semantic.canvas,
       extensions: <ThemeExtension<dynamic>>[semantic],
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
+        backgroundColor: semantic.heroStart,
+        foregroundColor: Colors.white,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0,
       ),
       cardTheme: CardThemeData(
+        color: semantic.card,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: semantic.borderSubtle),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
+        fillColor: semantic.subcard,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: semantic.borderSubtle),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: semantic.borderSubtle),
         ),
       ),
     );
