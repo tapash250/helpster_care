@@ -1,10 +1,9 @@
-# PowerSync sync rules for Helpster Care.
-# Protected file (AGENTS.md §11). Defines what data is replicated to local
-# offline replicas. Large binary files are NOT synced — only metadata (§55).
+# PowerSync sync rules for Helpster Care (v2.0.0 Unified Architecture).
+# Protected file (AGENTS.md §4 & §7; authorized by ADR-0006).
+# Defines scoped offline replica buckets. Large medical binaries and generated
+# PDF/DOCX exports are NEVER auto-synced — only metadata is replicated.
 #
-# Buckets scope rows to the authenticated user's authorization (RBAC + ReBAC).
-# The server (RLS) remains the source of truth; these rules are an optimization
-# layer, never a security boundary.
+# Supabase PostgreSQL RLS remains the authoritative security boundary.
 
 bucket_definitions:
   # Global lookup / reference data (roles, permissions, statuses, categories).
@@ -14,34 +13,67 @@ bucket_definitions:
       - SELECT * FROM permissions
       - SELECT * FROM document_categories
       - SELECT * FROM workflow_states
+      - SELECT * FROM patient_status
+      - SELECT * FROM hospital_type
+      - SELECT * FROM treatment_type
 
-  # User-scoped identity & authorization.
+  # User-scoped identity, multi-tenant memberships, and preferences.
   user_identity:
     parameters: SELECT request.user_id() AS user_id
     data:
-      - SELECT * FROM user_roles WHERE user_id = bucket.user_id
-      - SELECT * FROM user_hospital_assignments WHERE user_id = bucket.user_id
-      - SELECT * FROM patient_assignments WHERE user_id = bucket.user_id
+      - SELECT * FROM memberships WHERE user_id = bucket.user_id AND is_active = true
+      - SELECT * FROM user_roles WHERE user_id = bucket.user_id AND is_active = true
+      - SELECT * FROM hospital_assignments WHERE user_id = bucket.user_id AND is_active = true
+      - SELECT * FROM patient_assignments WHERE user_id = bucket.user_id AND is_active = true
+      - SELECT * FROM user_settings WHERE user_id = bucket.user_id
 
-  # Patients the user may access (via hospital / patient assignment).
+  # Patients the user is authorized to access via patient assignment.
   assigned_patients:
     parameters: >-
       SELECT patient_id FROM patient_assignments
-      WHERE user_id = request.user_id()
+      WHERE user_id = request.user_id() AND is_active = true
     data:
-      - SELECT * FROM patients WHERE id = bucket.patient_id
+      - SELECT * FROM patients WHERE id = bucket.patient_id AND is_deleted = false
+      - SELECT * FROM cases WHERE patient_id = bucket.patient_id AND is_deleted = false
       - SELECT * FROM patient_status_history WHERE patient_id = bucket.patient_id
+      - SELECT * FROM patient_notes WHERE patient_id = bucket.patient_id
       - SELECT * FROM treatments WHERE patient_id = bucket.patient_id
+      - SELECT * FROM diagnoses WHERE patient_id = bucket.patient_id
+      - SELECT * FROM prescriptions WHERE patient_id = bucket.patient_id
       - SELECT * FROM conservative_treatments WHERE patient_id = bucket.patient_id
       - SELECT * FROM surgical_treatments WHERE patient_id = bucket.patient_id
       - SELECT * FROM ot_schedules WHERE patient_id = bucket.patient_id
       - SELECT * FROM followups WHERE patient_id = bucket.patient_id
       - SELECT * FROM activity_timeline WHERE patient_id = bucket.patient_id
       - SELECT * FROM approvals WHERE patient_id = bucket.patient_id
-      # Document METADATA only — binary files stay in Storage, downloaded on demand.
-      - SELECT id, patient_id, category_id, storage_path, checksum, size_bytes, mime_type, created_at FROM documents WHERE patient_id = bucket.patient_id
+      # Document METADATA only — binary scans download on demand via signed URLs.
+      - SELECT id, patient_id, category_id, title, storage_path, checksum, size_bytes, mime_type, created_at FROM documents WHERE patient_id = bucket.patient_id
 
-  # Notifications the user is authorized to view.
+  # Scoped hospital & tenant operations: capacity, Document Studio, payments, Staff Chat.
+  tenant_operations:
+    parameters: >-
+      SELECT ha.hospital_id, h.tenant_id
+      FROM hospital_assignments ha
+      JOIN hospitals h ON h.id = ha.hospital_id
+      WHERE ha.user_id = request.user_id() AND ha.is_active = true
+    data:
+      - SELECT * FROM tenants WHERE id = bucket.tenant_id
+      - SELECT * FROM hospitals WHERE id = bucket.hospital_id
+      - SELECT * FROM branches WHERE hospital_id = bucket.hospital_id
+      - SELECT * FROM departments WHERE hospital_id = bucket.hospital_id
+      - SELECT * FROM wards WHERE hospital_id = bucket.hospital_id
+      - SELECT b.* FROM beds b JOIN wards w ON w.id = b.ward_id WHERE w.hospital_id = bucket.hospital_id
+      - SELECT * FROM operating_theatres WHERE hospital_id = bucket.hospital_id
+      - SELECT * FROM doctors WHERE hospital_id = bucket.hospital_id
+      - SELECT * FROM templates WHERE tenant_id = bucket.tenant_id AND is_active = true
+      - SELECT * FROM invoices WHERE hospital_id = bucket.hospital_id AND is_deleted = false
+      - SELECT * FROM reports WHERE hospital_id = bucket.hospital_id AND is_deleted = false
+      - SELECT * FROM certificates WHERE hospital_id = bucket.hospital_id AND is_deleted = false
+      - SELECT * FROM payments WHERE hospital_id = bucket.hospital_id AND is_deleted = false
+      - SELECT * FROM chat_threads WHERE hospital_id = bucket.hospital_id AND thread_type <> 'CROSS_HOSPITAL'
+      - SELECT * FROM chat_messages WHERE hospital_id = bucket.hospital_id
+
+  # Notifications scoped to the authenticated user.
   user_notifications:
     parameters: SELECT request.user_id() AS user_id
     data:

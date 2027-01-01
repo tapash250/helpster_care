@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:helpster_care/shared/widgets/data_card.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/spacing.dart';
 import '../../../shared/widgets/status_badge.dart';
 
@@ -40,7 +41,7 @@ class FollowupCard extends StatelessWidget {
           StatusBadge(label: status),
           if (isOverdue) ...[
             const SizedBox(height: 4),
-            StatusBadge(label: 'OVERDUE', color: Colors.red),
+            const StatusBadge(label: 'OVERDUE', color: Colors.red),
           ],
         ],
       ),

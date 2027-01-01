@@ -5,7 +5,7 @@ part 'clinical.g.dart';
 
 /// Conservative treatment.
 @freezed
-class ConservativeTreatment with _$ConservativeTreatment {
+abstract class ConservativeTreatment with _$ConservativeTreatment {
   const factory ConservativeTreatment({
     required String id,
     required String treatmentId,
@@ -26,7 +26,7 @@ class ConservativeTreatment with _$ConservativeTreatment {
 
 /// Surgical treatment.
 @freezed
-class SurgicalTreatment with _$SurgicalTreatment {
+abstract class SurgicalTreatment with _$SurgicalTreatment {
   const factory SurgicalTreatment({
     required String id,
     required String treatmentId,
@@ -49,7 +49,7 @@ class SurgicalTreatment with _$SurgicalTreatment {
 
 /// Surgery record (individual procedure).
 @freezed
-class Surgery with _$Surgery {
+abstract class Surgery with _$Surgery {
   const factory Surgery({
     required String id,
     required String surgicalTreatmentId,
@@ -67,7 +67,7 @@ class Surgery with _$Surgery {
 
 /// OT schedule.
 @freezed
-class OTSchedule with _$OTSchedule {
+abstract class OTSchedule with _$OTSchedule {
   const factory OTSchedule({
     required String id,
     required String operatingTheatreId,
@@ -94,7 +94,7 @@ class OTSchedule with _$OTSchedule {
 
 /// Follow-up visit.
 @freezed
-class Followup with _$Followup {
+abstract class Followup with _$Followup {
   const factory Followup({
     required String id,
     required String patientId,
@@ -116,7 +116,7 @@ class Followup with _$Followup {
 
 /// Diagnosis.
 @freezed
-class Diagnosis with _$Diagnosis {
+abstract class Diagnosis with _$Diagnosis {
   const factory Diagnosis({
     required String id,
     required String patientId,
@@ -136,7 +136,7 @@ class Diagnosis with _$Diagnosis {
 
 /// Prescription.
 @freezed
-class Prescription with _$Prescription {
+abstract class Prescription with _$Prescription {
   const factory Prescription({
     required String id,
     required String patientId,

@@ -5,7 +5,7 @@ part 'role.g.dart';
 
 /// A role in the RBAC system.
 @freezed
-class Role with _$Role {
+abstract class Role with _$Role {
   const factory Role({
     required String id,
     required String code,
@@ -20,7 +20,7 @@ class Role with _$Role {
 
 /// Permission in the RBAC system.
 @freezed
-class Permission with _$Permission {
+abstract class Permission with _$Permission {
   const factory Permission({
     required String id,
     required String code,
@@ -35,7 +35,7 @@ class Permission with _$Permission {
 
 /// User-role assignment.
 @freezed
-class UserRole with _$UserRole {
+abstract class UserRole with _$UserRole {
   const factory UserRole({
     required String id,
     required String userId,

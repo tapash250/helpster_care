@@ -6,9 +6,10 @@ library;
 
 import 'package:go_router/go_router.dart';
 
+import '../screens/auth_callback_screen.dart';
+import '../screens/forgot_password_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/signup_screen.dart';
-import '../screens/forgot_password_screen.dart';
 
 /// Route path for the login screen.
 const String loginRoutePath = '/login';
@@ -18,6 +19,9 @@ const String signUpRoutePath = '/sign-up';
 
 /// Route path for the forgot-password screen.
 const String forgotPasswordRoutePath = '/forgot-password';
+
+/// Route path for Supabase email verification / OAuth deep-link callbacks.
+const String authCallbackRoutePath = '/login-callback';
 
 /// Route definitions for authentication flows.
 ///
@@ -37,5 +41,13 @@ List<RouteBase> get authRoutes => [
         path: forgotPasswordRoutePath,
         name: 'forgot-password',
         builder: (context, state) => const ForgotPasswordScreen(),
+      ),
+      GoRoute(
+        path: authCallbackRoutePath,
+        name: 'auth-callback',
+        builder: (context, state) => AuthCallbackScreen(
+          errorDescription: state.uri.queryParameters['error_description'] ??
+              state.uri.queryParameters['error'],
+        ),
       ),
     ];

@@ -40,23 +40,37 @@ class HospitalLocalDataSource {
     await _storage.write(key: _hospitalsKey, value: jsonEncode(json));
   }
 
-  /// Retrieve cached hospitals from memory (or secure storage fallback).
+  /// Retrieve cached hospitals from memory or secure storage.
   Future<List<Hospital>> getCachedHospitals() async {
     if (_hospitalCache.isNotEmpty) {
       return _hospitalCache.values.toList();
     }
-    final stored = await _storage.read(key: _hospitalsKey);
-    if (stored == null) return [];
-    final list = jsonDecode(stored) as List;
-    final hospitals = list.map((e) => Hospital.fromJson(e)).toList();
-    for (final h in hospitals) {
-      _hospitalCache[h.id] = h;
+    try {
+      final stored = await _storage.read(key: _hospitalsKey);
+      if (stored != null) {
+        final list = jsonDecode(stored) as List;
+        final hospitals = list
+            .map(
+              (e) => Hospital.fromJson(
+                Map<String, dynamic>.from(e as Map<dynamic, dynamic>),
+              ),
+            )
+            .toList();
+        for (final h in hospitals) {
+          _hospitalCache[h.id] = h;
+        }
+        return hospitals;
+      }
+    } catch (_) {
+      // Ignore secure storage read failures on web/uninitialized sandboxes.
     }
-    return hospitals;
+    return const <Hospital>[];
   }
 
   /// Get a single hospital from cache.
-  Hospital? getCachedHospitalById(String id) => _hospitalCache[id];
+  Hospital? getCachedHospitalById(String id) {
+    return _hospitalCache[id];
+  }
 
   // ---------------------------------------------------------------------------
   // Departments
@@ -81,7 +95,7 @@ class HospitalLocalDataSource {
     final stored = await _storage.read(key: '$_departmentsPrefix$hospitalId');
     if (stored == null) return [];
     final list = jsonDecode(stored) as List;
-    final departments = list.map((e) => Department.fromJson(e)).toList();
+    final departments = list.map((e) => Department.fromJson(Map<String, dynamic>.from(e as Map<dynamic, dynamic>))).toList();
     _departmentCache[hospitalId] = departments;
     return departments;
   }
@@ -108,7 +122,7 @@ class HospitalLocalDataSource {
     final stored = await _storage.read(key: '$_wardsPrefix$hospitalId');
     if (stored == null) return [];
     final list = jsonDecode(stored) as List;
-    final wards = list.map((e) => Ward.fromJson(e)).toList();
+    final wards = list.map((e) => Ward.fromJson(Map<String, dynamic>.from(e as Map<dynamic, dynamic>))).toList();
     _wardCache[hospitalId] = wards;
     return wards;
   }
@@ -133,7 +147,7 @@ class HospitalLocalDataSource {
       final stored = await _storage.read(key: _bedsPrefix);
       if (stored == null) return [];
       final list = jsonDecode(stored) as List;
-      beds = list.map((e) => Bed.fromJson(e)).toList();
+      beds = list.map((e) => Bed.fromJson(Map<String, dynamic>.from(e as Map<dynamic, dynamic>))).toList();
       _bedCache['all'] = beds;
     }
 

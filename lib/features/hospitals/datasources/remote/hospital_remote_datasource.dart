@@ -23,13 +23,7 @@ class HospitalRemoteDataSource {
 
   /// Fetch all hospitals (optionally filtered).
   Future<List<Hospital>> fetchHospitals({HospitalFilter? filter}) async {
-    var query = _client
-        .from('hospitals')
-        .select()
-        .order(
-          filter?.sortBy ?? 'name',
-          ascending: filter?.sortAscending ?? true,
-        );
+    var query = _client.from('hospitals').select();
 
     if (filter?.statusFilter != null) {
       query = query.eq('is_active', filter!.statusFilter == 'active');
@@ -43,7 +37,10 @@ class HospitalRemoteDataSource {
       );
     }
 
-    final result = await query;
+    final result = await query.order(
+      filter?.sortBy ?? 'name',
+      ascending: filter?.sortAscending ?? true,
+    );
     return result.map((json) => Hospital.fromJson(json)).toList();
   }
 
@@ -143,14 +140,13 @@ class HospitalRemoteDataSource {
         .from('wards')
         .select()
         .eq('hospital_id', hospitalId)
-        .eq('is_active', true)
-        .order('name');
+        .eq('is_active', true);
 
     if (departmentId != null) {
       query = query.eq('department_id', departmentId);
     }
 
-    final result = await query;
+    final result = await query.order('name');
     return result.map((json) => Ward.fromJson(json)).toList();
   }
 
@@ -186,15 +182,12 @@ class HospitalRemoteDataSource {
 
   /// Fetch beds, optionally filtered by ward.
   Future<List<Bed>> fetchBeds({String? wardId, String? hospitalId}) async {
-    var query = _client
-        .from('beds')
-        .select()
-        .order('bed_number');
+    var query = _client.from('beds').select();
 
     if (wardId != null) query = query.eq('ward_id', wardId);
     if (hospitalId != null) query = query.eq('hospital_id', hospitalId);
 
-    final result = await query;
+    final result = await query.order('bed_number');
     return result.map((json) => Bed.fromJson(json)).toList();
   }
 

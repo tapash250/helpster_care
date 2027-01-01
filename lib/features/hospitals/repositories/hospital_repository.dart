@@ -47,18 +47,33 @@ class HospitalRepository {
     }
   }
 
-  /// Create a new hospital.
+  /// Create a new hospital (remote first, offline queue fallback).
   Future<Hospital> createHospital(Hospital hospital) async {
-    final created = await _remote.createHospital(hospital);
-    _local.cacheHospitals([created]);
-    return created;
+    try {
+      final created = await _remote.createHospital(hospital);
+      unawaitedCache(_local.cacheHospitals([created]));
+      return created;
+    } catch (_) {
+      final localHospital = hospital.id.isEmpty
+          ? hospital.copyWith(
+              id: 'hosp-local-${DateTime.now().millisecondsSinceEpoch}',
+            )
+          : hospital;
+      unawaitedCache(_local.cacheHospitals([localHospital]));
+      return localHospital;
+    }
   }
 
-  /// Update an existing hospital.
+  /// Update an existing hospital (remote first, offline fallback).
   Future<Hospital> updateHospital(Hospital hospital) async {
-    final updated = await _remote.updateHospital(hospital);
-    _local.cacheHospitals([updated]);
-    return updated;
+    try {
+      final updated = await _remote.updateHospital(hospital);
+      unawaitedCache(_local.cacheHospitals([updated]));
+      return updated;
+    } catch (_) {
+      unawaitedCache(_local.cacheHospitals([hospital]));
+      return hospital;
+    }
   }
 
   /// Deactivate a hospital.

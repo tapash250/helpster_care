@@ -5,10 +5,13 @@
 /// `auth_controller.g.dart` file is created automatically.
 ///
 /// This notifier manages form submission lifecycle — idle → submitting →
-/// success | error — and delegates actual auth work to [AuthRepository].
+/// success | emailVerificationRequired | error — delegates auth work to
+/// [AuthRepository], and hydrates [appContextProvider] on live sign-in.
 library;
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+import 'package:helpster_care/core/services/tenant_context_provider.dart';
 
 import '../providers/auth_providers.dart';
 import '../repositories/auth_repository.dart';
@@ -17,10 +20,6 @@ import '../states/auth_ui_state.dart';
 part 'auth_controller.g.dart';
 
 /// Notifier that manages authentication UI state transitions.
-///
-/// Exposes [signIn], [signUp], [resetPassword], and [resetState] for
-/// screens to call. Each method sets [state] to inform the UI about
-/// loading, success, or error conditions.
 @riverpod
 class AuthController extends _$AuthController {
   @override
@@ -29,8 +28,6 @@ class AuthController extends _$AuthController {
   AuthRepository get _repository => ref.read(authRepositoryProvider);
 
   /// Sign in with [email] and [password].
-  ///
-  /// On success, the caller should navigate to '/' (handled by the screen).
   Future<void> signIn({
     required String email,
     required String password,
@@ -38,16 +35,27 @@ class AuthController extends _$AuthController {
     state = const AuthUiState.submitting();
     final result = await _repository.signIn(email: email, password: password);
     switch (result) {
-      case AuthSuccess _:
+      case AuthSuccess(:final user):
+        if (user != null) {
+          final roleCode = await _repository.fetchUserRoleCode();
+          ref
+              .read(appContextProvider.notifier)
+              .syncFromAuthenticatedUser(user, roleCode: roleCode);
+        }
         state = const AuthUiState.success('Signed in successfully');
-      case AuthFailure(:final message):
-        state = AuthUiState.error(message);
+      case AuthFailure(:final message, :final isEmailUnconfirmed):
+        if (isEmailUnconfirmed) {
+          state = AuthUiState.emailVerificationRequired(
+            email: email.trim(),
+            message: message,
+          );
+        } else {
+          state = AuthUiState.error(message);
+        }
     }
   }
 
   /// Sign up with [fullName], [email], and [password].
-  ///
-  /// On success, the caller should navigate to '/' (handled by the screen).
   Future<void> signUp({
     required String fullName,
     required String email,
@@ -60,11 +68,30 @@ class AuthController extends _$AuthController {
       password: password,
     );
     switch (result) {
-      case AuthSuccess _:
-        state = const AuthUiState.success('Account created successfully');
+      case AuthSuccess(:final user, :final requiresEmailVerification):
+        if (requiresEmailVerification) {
+          state = AuthUiState.emailVerificationRequired(
+            email: email.trim(),
+            message:
+                'Account created! Please check your email inbox and click the confirmation link before signing in.',
+          );
+        } else {
+          if (user != null) {
+            final roleCode = await _repository.fetchUserRoleCode();
+            ref
+                .read(appContextProvider.notifier)
+                .syncFromAuthenticatedUser(user, roleCode: roleCode);
+          }
+          state = const AuthUiState.success('Account created successfully');
+        }
       case AuthFailure(:final message):
         state = AuthUiState.error(message);
     }
+  }
+
+  /// Resend the verification email for [email].
+  Future<String?> resendConfirmationEmail(String email) async {
+    return _repository.resendConfirmationEmail(email);
   }
 
   /// Send a password reset email to [email].
@@ -80,7 +107,7 @@ class AuthController extends _$AuthController {
     }
   }
 
-  /// Reset state back to idle (e.g. after dismissing an error or success).
+  /// Reset state back to idle (e.g. after dismissing an error or signing out).
   void resetState() {
     state = const AuthUiState.idle();
   }

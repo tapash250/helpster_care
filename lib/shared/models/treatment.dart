@@ -5,7 +5,7 @@ part 'treatment.g.dart';
 
 /// Treatment type lookup.
 @freezed
-class TreatmentType with _$TreatmentType {
+abstract class TreatmentType with _$TreatmentType {
   const factory TreatmentType({
     required String code,
     required String label,
@@ -17,7 +17,7 @@ class TreatmentType with _$TreatmentType {
 
 /// Abstract parent treatment record.
 @freezed
-class Treatment with _$Treatment {
+abstract class Treatment with _$Treatment {
   const factory Treatment({
     required String id,
     required String patientId,

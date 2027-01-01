@@ -5,8 +5,7 @@
 /// `/patients/:id/edit`.
 library;
 
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:helpster_care/features/patients/screens/patient_list_screen.dart';
 import 'package:helpster_care/features/patients/screens/patient_create_screen.dart';
@@ -42,7 +41,10 @@ abstract class PatientRoutes {
 /// ```dart
 /// routes: [...PatientRoutes.routes, ...otherRoutes]
 /// ```
-List<RouteBase> get patientGoRoutes => [
+List<RouteBase> buildPatientGoRoutes({
+  GlobalKey<NavigatorState>? rootNavigatorKey,
+}) =>
+    [
       GoRoute(
         path: '/patients',
         name: 'patient-list',
@@ -51,13 +53,13 @@ List<RouteBase> get patientGoRoutes => [
           GoRoute(
             path: 'create',
             name: 'patient-create',
-            parentNavigatorKey: patientRootNavigatorKey,
+            parentNavigatorKey: rootNavigatorKey,
             builder: (context, state) => const PatientCreateScreen(),
           ),
           GoRoute(
             path: ':id',
             name: 'patient-detail',
-            parentNavigatorKey: patientRootNavigatorKey,
+            parentNavigatorKey: rootNavigatorKey,
             builder: (context, state) {
               final id = state.pathParameters['id']!;
               return PatientDetailScreen(patientId: id);
@@ -66,7 +68,7 @@ List<RouteBase> get patientGoRoutes => [
               GoRoute(
                 path: 'edit',
                 name: 'patient-edit',
-                parentNavigatorKey: patientRootNavigatorKey,
+                parentNavigatorKey: rootNavigatorKey,
                 builder: (context, state) {
                   final id = state.pathParameters['id']!;
                   return PatientEditScreen(patientId: id);
@@ -78,7 +80,5 @@ List<RouteBase> get patientGoRoutes => [
       ),
     ];
 
-/// A navigator key for full-screen patient routes.
-/// Note: The root navigator key is owned by app_router.dart.
-final GlobalKey<NavigatorState> patientRootNavigatorKey =
-    GlobalKey<NavigatorState>(debugLabel: 'patientRoot');
+/// Default patient [GoRoute] list without an explicit root navigator override.
+List<RouteBase> get patientGoRoutes => buildPatientGoRoutes();

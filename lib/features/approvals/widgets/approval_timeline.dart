@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/spacing.dart';
 import '../../../app/theme/radius.dart';
 
@@ -26,7 +26,7 @@ class ApprovalTimeline extends StatelessWidget {
                   color: Theme.of(context)
                       .colorScheme
                       .onSurfaceVariant
-                      .withOpacity(0.4)),
+                      .withValues(alpha: 0.4)),
               const SizedBox(height: AppSpacing.sm),
               Text(emptyMessage,
                   style: Theme.of(context).textTheme.bodyMedium),
@@ -88,7 +88,7 @@ class _TimelineEntry extends StatelessWidget {
                   Expanded(
                     child: Container(
                       width: 2,
-                      color: theme.dividerColor.withOpacity(0.3),
+                      color: theme.dividerColor.withValues(alpha: 0.3),
                     ),
                   )
                 else
@@ -109,7 +109,7 @@ class _TimelineEntry extends StatelessWidget {
                   Expanded(
                     child: Container(
                       width: 2,
-                      color: theme.dividerColor.withOpacity(0.3),
+                      color: theme.dividerColor.withValues(alpha: 0.3),
                     ),
                   )
                 else
@@ -166,7 +166,7 @@ class _TimelineEntry extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surfaceContainerHighest
-                            .withOpacity(0.4),
+                            .withValues(alpha: 0.4),
                         borderRadius:
                             BorderRadius.circular(AppRadius.sm),
                       ),
@@ -187,7 +187,7 @@ class _TimelineEntry extends StatelessWidget {
                         _formatDateTime(createdAt),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant
-                              .withOpacity(0.6),
+                              .withValues(alpha: 0.6),
                         ),
                       ),
                     ),

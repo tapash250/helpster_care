@@ -5,7 +5,7 @@ part 'bed.g.dart';
 
 /// Hospital bed.
 @freezed
-class Bed with _$Bed {
+abstract class Bed with _$Bed {
   const factory Bed({
     required String id,
     required String wardId,

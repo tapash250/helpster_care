@@ -5,7 +5,7 @@ part 'document.g.dart';
 
 /// Document category.
 @freezed
-class DocumentCategory with _$DocumentCategory {
+abstract class DocumentCategory with _$DocumentCategory {
   const factory DocumentCategory({
     required String code,
     required String label,
@@ -19,7 +19,7 @@ class DocumentCategory with _$DocumentCategory {
 
 /// Document metadata (binary files in Supabase Storage).
 @freezed
-class Document with _$Document {
+abstract class Document with _$Document {
   const factory Document({
     required String id,
     required String patientId,
@@ -46,7 +46,7 @@ class Document with _$Document {
 
 /// Document version.
 @freezed
-class DocumentVersion with _$DocumentVersion {
+abstract class DocumentVersion with _$DocumentVersion {
   const factory DocumentVersion({
     required String id,
     required String documentId,

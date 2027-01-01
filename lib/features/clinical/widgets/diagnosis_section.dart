@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../app/theme/spacing.dart';
 import '../../../shared/widgets/data_card.dart';
+import '../../../shared/widgets/status_badge.dart';
 
 /// Diagnosis section for treatment detail screen.
 class DiagnosisSection extends StatelessWidget {
@@ -22,9 +24,12 @@ class DiagnosisSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text('Diagnoses',
-                style: theme.textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w600)),
+            Text(
+              'Diagnoses',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const Spacer(),
             if (onAdd != null)
               TextButton.icon(
@@ -37,8 +42,10 @@ class DiagnosisSection extends StatelessWidget {
         if (diagnoses.isEmpty)
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: Text('No diagnoses recorded',
-                style: theme.textTheme.bodySmall),
+            child: Text(
+              'No diagnoses recorded',
+              style: theme.textTheme.bodySmall,
+            ),
           )
         else
           ...diagnoses.asMap().entries.map((entry) {
@@ -46,10 +53,11 @@ class DiagnosisSection extends StatelessWidget {
             final isPrimary = d['diagnosis_type'] == 'PRIMARY';
             return DataCard(
               title: d['diagnosis'] as String? ?? '',
-              subtitle: '${d['diagnosed_by_name'] ?? 'Unknown'}'
+              subtitle:
+                  '${d['diagnosed_by_name'] ?? 'Unknown'}'
                   ' · ${_formatDate(d['diagnosed_at'] as String?)}',
               trailing: isPrimary
-                  ? StatusBadge(label: 'PRIMARY', small: true)
+                  ? const StatusBadge(label: 'PRIMARY', small: true)
                   : null,
             );
           }),
@@ -64,5 +72,3 @@ class DiagnosisSection extends StatelessWidget {
     return '${dt.day}/${dt.month}/${dt.year}';
   }
 }
-
-import '../../../shared/widgets/status_badge.dart';

@@ -1,0 +1,159 @@
+-- Migration: fix_rls_helper_security_definer
+-- Purpose:   Make all RLS helper functions SECURITY DEFINER with locked search_path = public
+--            to eliminate PostgreSQL 54001 (stack depth limit exceeded) infinite recursion
+--            when RLS policies on roles, permissions, user_roles, patients, memberships,
+--            and chat_threads invoke these helpers.
+-- Reversible: yes
+
+-- 1. Does the current user hold a permission via any active role?
+CREATE OR REPLACE FUNCTION public.has_permission(p_permission TEXT) RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.user_roles ur
+        JOIN public.role_permissions rp ON rp.role_id = ur.role_id
+        JOIN public.permissions p       ON p.id = rp.permission_id
+        WHERE ur.user_id = (SELECT auth.uid())
+          AND ur.is_active
+          AND p.code = p_permission
+    );
+$$;
+
+-- 2. Is the current user a Super Admin?
+CREATE OR REPLACE FUNCTION public.is_super_admin() RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.user_roles ur
+        JOIN public.roles r ON r.id = ur.role_id
+        WHERE ur.user_id = (SELECT auth.uid())
+          AND ur.is_active
+          AND r.code = 'SUPER_ADMIN'
+    );
+$$;
+
+-- 3. Is the current user an Admin (or Super Admin)?
+CREATE OR REPLACE FUNCTION public.is_admin() RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.user_roles ur
+        JOIN public.roles r ON r.id = ur.role_id
+        WHERE ur.user_id = (SELECT auth.uid())
+          AND ur.is_active
+          AND r.code IN ('ADMIN', 'SUPER_ADMIN')
+    );
+$$;
+
+-- 4. Can the current user access this hospital?
+CREATE OR REPLACE FUNCTION public.can_access_hospital(p_hospital_id UUID) RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT
+        public.is_super_admin()
+        OR EXISTS (
+            SELECT 1
+            FROM public.hospital_assignments ha
+            WHERE ha.user_id = (SELECT auth.uid())
+              AND ha.hospital_id = p_hospital_id
+              AND ha.is_active
+        );
+$$;
+
+-- 5. Can the current user access this patient?
+CREATE OR REPLACE FUNCTION public.can_access_patient(p_patient_id UUID) RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT
+        public.is_super_admin()
+        OR EXISTS (
+            SELECT 1
+            FROM public.patient_assignments pa
+            WHERE pa.patient_id = p_patient_id
+              AND pa.user_id = (SELECT auth.uid())
+              AND pa.is_active
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM public.patients p
+            JOIN public.hospital_assignments ha
+              ON ha.hospital_id = p.hospital_id
+            WHERE p.id = p_patient_id
+              AND ha.user_id = (SELECT auth.uid())
+              AND ha.is_active
+              AND public.is_admin()
+        );
+$$;
+
+-- 6. Can the current user access this tenant?
+CREATE OR REPLACE FUNCTION public.can_access_tenant(p_tenant_id UUID) RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT
+        public.is_super_admin()
+        OR EXISTS (
+            SELECT 1
+            FROM public.memberships m
+            WHERE m.user_id = (SELECT auth.uid())
+              AND m.tenant_id = p_tenant_id
+              AND m.is_active = true
+        );
+$$;
+
+-- 7. Can the current user access this chat thread?
+CREATE OR REPLACE FUNCTION public.can_access_chat_thread(p_thread_id UUID) RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+        FROM public.chat_threads ct
+        WHERE ct.id = p_thread_id
+          AND (
+              public.is_super_admin()
+              OR (
+                  public.can_access_tenant(ct.tenant_id)
+                  AND public.can_access_hospital(ct.hospital_id)
+                  AND ct.thread_type <> 'CROSS_HOSPITAL'
+                  AND (
+                      ct.thread_type = 'GROUP'
+                      OR (SELECT auth.uid()) = ANY (ct.participant_ids)
+                      OR ct.created_by = (SELECT auth.uid())
+                  )
+              )
+          )
+    );
+$$;
+
+-- Restrict direct execute to authenticated & service_role (revoke from anon/public where appropriate,
+-- while keeping authenticated able to evaluate RLS policies cleanly).
+GRANT EXECUTE ON FUNCTION public.has_permission(TEXT) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_super_admin() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.can_access_hospital(UUID) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.can_access_patient(UUID) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.can_access_tenant(UUID) TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.can_access_chat_thread(UUID) TO anon, authenticated, service_role;

@@ -1,9 +1,10 @@
 name: helpster_care
 description: >-
-  Helpster Care — an enterprise-grade, offline-first patient case management
-  platform for humanitarian and charitable healthcare organizations.
+  Helpster Care v2.0.0 — Unified enterprise-grade, offline-first humanitarian
+  patient case management, Document Studio, Bangladesh payments, hospital-scoped
+  Staff Chat, and AI Clinical Copilot suite.
 publish_to: "none"
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
   sdk: ">=3.9.0 <4.0.0"
@@ -16,58 +17,70 @@ dependencies:
     sdk: flutter
 
   # UI / Design
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   flutter_svg: ^2.0.10+1
-  cached_network_image: ^3.4.1
-  syncfusion_flutter_charts: ^27.1.48
+  cached_network_image: ^4.1.2
+  syncfusion_flutter_charts: ^36.1.32
 
-  # State management (Riverpod 3 only — see AGENTS.md §23)
+  # State management (Riverpod 3 only — see AGENTS.md §3)
   flutter_riverpod: ^3.0.0
-  riverpod_annotation: ^3.0.0
-  flutter_hooks: ^0.20.5
+  riverpod_annotation: ^4.0.8
+  flutter_hooks: ^0.21.4
   hooks_riverpod: ^3.0.0
 
-  # Navigation (Go Router only — see AGENTS.md §28)
-  go_router: ^14.2.7
+  # Navigation (Go Router only — see AGENTS.md §3)
+  go_router: ^18.2.1
 
   # Data modelling
-  freezed_annotation: ^2.4.4
-  json_annotation: ^4.9.0
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.12.0
 
-  # Local persistence & offline sync
+  # Local persistence & offline sync (PowerSync + Drift; Isar retired per ADR-0006)
   drift: ^2.20.2
-  sqlite3_flutter_libs: ^0.5.24
-  powersync: ^1.9.0
+  sqlite3_flutter_libs: ^0.6.0+eol
+  powersync: ^2.6.5
   path_provider: ^2.1.4
   path: ^1.9.0
 
   # Backend
   supabase_flutter: ^2.6.0
 
-  # Security
-  flutter_secure_storage: ^9.2.2
+  # Security & Biometrics
+  flutter_secure_storage: ^11.2.0
+  local_auth: ^3.0.4
+  crypto: ^3.0.6
+  uuid: ^4.5.1
 
-  # Media capture / files
-  camera: ^0.11.0+2
+  # Offline Document Studio, QR Verification & Bulk ZIP Export (v2.0.0)
+  pdf: ^3.11.1
+  printing: ^6.0.0
+  qr_flutter: ^4.1.0
+  archive: ^4.8.3
+
+  # Media capture, files & voice commands (v2.0.0)
+  camera: ^0.12.2
   image_picker: ^1.1.2
-  file_picker: ^8.1.2
+  file_picker: ^13.6.3
+  speech_to_text: ^7.0.0
 
   # Utilities
-  flutter_dotenv: ^5.2.1
-  intl: ^0.19.0
+  flutter_dotenv: ^6.0.2
+  intl: ^0.20.3
   logging: ^1.2.0
 
+  material_ui: any
+  cupertino_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
   integration_test:
     sdk: flutter
 
-  flutter_lints: ^4.0.0
+  flutter_lints: ^6.0.0
   build_runner: ^2.4.13
-  freezed: ^2.5.7
+  freezed: ^4.0.3
   json_serializable: ^6.8.0
-  riverpod_generator: ^3.0.0
+  riverpod_generator: ^4.0.10
   drift_dev: ^2.20.3
   mocktail: ^1.0.4
   golden_toolkit: ^0.15.0

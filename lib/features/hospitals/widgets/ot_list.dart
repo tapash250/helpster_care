@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/radius.dart';
 import 'package:helpster_care/shared/widgets/empty_state.dart';
@@ -30,7 +30,7 @@ class OTList extends StatelessWidget {
       return const EmptyState(
         title: 'No OT Schedules',
         subtitle: 'No surgeries scheduled.',
-        icon: Icons.surgical_outlined,
+        icon: Icons.medical_services_outlined,
       );
     }
 
@@ -105,7 +105,7 @@ class _OTTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Icon(
-                  Icons.surgical_outlined,
+                  Icons.medical_services_outlined,
                   color: theme.colorScheme.onErrorContainer,
                   size: 20,
                 ),

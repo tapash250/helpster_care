@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
-import 'package:helpster_care/app/theme/spacing.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:helpster_care/app/theme/radius.dart';
+import 'package:helpster_care/app/theme/spacing.dart';
+import 'package:helpster_care/app/theme/theme_extensions.dart';
 import 'package:helpster_care/shared/models/bed.dart';
 import 'package:helpster_care/shared/widgets/empty_state.dart';
 
-/// Displays a grid of hospital beds.
-///
-/// Each bed is shown as a colored tile: green for available, red for occupied,
-/// orange for reserved. Tapping a bed triggers [onBedTap].
+/// Displays an interactive hospital bed grid using semantic [HelpsterColors]
+/// tokens (zero hardcoded colors) with ICU & Reserved bed lock guards.
 class BedGrid extends StatelessWidget {
   const BedGrid({
     super.key,
@@ -98,70 +98,94 @@ class BedGrid extends StatelessWidget {
 }
 
 class _BedTile extends StatelessWidget {
-  const _BedTile({
-    required this.bed,
-    this.onTap,
-    this.onEdit,
-  });
+  const _BedTile({required this.bed, this.onTap, this.onEdit});
 
   final Bed bed;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
 
-  Color _statusColor(String status) {
+  Color _statusColor(BuildContext context, String status) {
+    final semantic = context.helpsterColors;
     switch (status.toUpperCase()) {
       case 'AVAILABLE':
-        return Colors.green;
+        return semantic.success;
       case 'OCCUPIED':
-        return Colors.red;
+        return semantic.danger;
       case 'RESERVED':
-        return Colors.orange;
-      case 'MAINTENANCE':
-        return Colors.grey;
+        return semantic.warning;
+      case 'CLEANING':
+        return semantic.info;
       default:
-        return Colors.grey;
+        return Theme.of(context).colorScheme.outline;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final statusColor = _statusColor(bed.status);
+    final semantic = context.helpsterColors;
+    final isIcu = bed.bedNumber.toUpperCase().contains('ICU');
+    final isProtected = isIcu || bed.status.toUpperCase() == 'RESERVED';
+    final statusColor = _statusColor(context, bed.status);
 
-    return GestureDetector(
-      onTap: onTap,
-      onLongPress: onEdit,
-      child: Container(
-        decoration: BoxDecoration(
-          color: statusColor.withOpacity(0.10),
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          border: Border.all(
-            color: statusColor.withOpacity(0.4),
-            width: 1.5,
-          ),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              bed.status == 'OCCUPIED'
-                  ? Icons.person
-                  : Icons.hotel_outlined,
-              size: 18,
-              color: statusColor,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              bed.bedNumber,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: statusColor,
+    return Semantics(
+      button: true,
+      label:
+          'Bed ${bed.bedNumber}, status ${bed.status}${isProtected ? ', lock protected' : ''}',
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onEdit,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          decoration: BoxDecoration(
+            color: statusColor.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            border: Border.all(
+              color: (isIcu ? semantic.icuLock : statusColor).withValues(
+                alpha: 0.55,
               ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              width: 1.5,
             ),
-          ],
+          ),
+          child: Stack(
+            children: [
+              Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      bed.status.toUpperCase() == 'OCCUPIED'
+                          ? Icons.person
+                          : Icons.hotel_outlined,
+                      size: 18,
+                      color: statusColor,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      bed.bedNumber,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (isProtected)
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: Icon(
+                    Icons.lock_outline,
+                    size: 12,
+                    color: isIcu ? semantic.icuLock : semantic.warning,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

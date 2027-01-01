@@ -7,7 +7,7 @@ library;
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/services/auth_service.dart';
+import 'package:helpster_care/core/services/auth_service.dart';
 
 /// Data source for authentication operations against Supabase Auth.
 class AuthRemoteDataSource {
@@ -43,10 +43,18 @@ class AuthRemoteDataSource {
     );
   }
 
+  /// Resend signup confirmation email.
+  Future<void> resendConfirmationEmail(String email) {
+    return _authService.resendConfirmationEmail(email);
+  }
+
   /// Send a password reset email to [email].
   Future<void> resetPassword(String email) {
     return _authService.resetPassword(email);
   }
+
+  /// Fetches the authenticated user's DB role code.
+  Future<String?> fetchUserRoleCode() => _authService.fetchUserRoleCode();
 
   /// Sign out the current user.
   Future<void> signOut() {

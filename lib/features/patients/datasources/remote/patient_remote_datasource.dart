@@ -4,21 +4,28 @@
 /// validation, and admin-level operations that bypass the local sync.
 library;
 
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:helpster_care/core/services/supabase_service.dart';
 import 'package:helpster_care/shared/models/models.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Datasource for remote patient operations via Supabase REST.
 class PatientRemoteDatasource {
-  PatientRemoteDatasource({required SupabaseService supabase})
-      : _client = supabase.client;
+  PatientRemoteDatasource({SupabaseService? supabase})
+      : _supabase = supabase ?? SupabaseService.instance;
 
-  final SupabaseClient _client;
+  final SupabaseService _supabase;
+
+  SupabaseClient get _client => _supabase.client;
 
   // ── Patients ────────────────────────────────────────────────────
 
   /// Upsert a patient to Supabase (bypasses local sync).
   Future<void> upsertPatient(Patient patient) async {
-    await _client.from('patients').upsert({
+    if (!_supabase.isInitialized) return;
+    await _client.from('patients').upsert(<String, dynamic>{
       'id': patient.id,
       'patient_id': patient.patientId,
       'national_id': patient.nationalId,
@@ -47,7 +54,7 @@ class PatientRemoteDatasource {
     final now = DateTime.now().toIso8601String();
     await _client
         .from('patients')
-        .update({'is_deleted': 1, 'deleted_at': now})
+        .update(<String, dynamic>{'is_deleted': 1, 'deleted_at': now})
         .eq('id', id);
   }
 
@@ -55,7 +62,7 @@ class PatientRemoteDatasource {
 
   /// Upsert a patient contact.
   Future<void> upsertContact(PatientContact contact) async {
-    await _client.from('patient_contacts').upsert({
+    await _client.from('patient_contacts').upsert(<String, dynamic>{
       'id': contact.id,
       'patient_id': contact.patientId,
       'phone': contact.phone,
@@ -66,7 +73,7 @@ class PatientRemoteDatasource {
 
   /// Upsert a patient address.
   Future<void> upsertAddress(PatientAddress address) async {
-    await _client.from('patient_addresses').upsert({
+    await _client.from('patient_addresses').upsert(<String, dynamic>{
       'id': address.id,
       'patient_id': address.patientId,
       'address_type': address.addressType,
@@ -83,7 +90,7 @@ class PatientRemoteDatasource {
 
   /// Upsert a patient guardian.
   Future<void> upsertGuardian(PatientGuardian guardian) async {
-    await _client.from('patient_guardians').upsert({
+    await _client.from('patient_guardians').upsert(<String, dynamic>{
       'id': guardian.id,
       'patient_id': guardian.patientId,
       'full_name': guardian.fullName,
@@ -95,40 +102,35 @@ class PatientRemoteDatasource {
     });
   }
 
-  /// Upload a patient photo and return the public URL.
+  /// Upload a patient photo to private storage and return the storage path.
   Future<String?> uploadPhoto({
     required String patientId,
     required String filePath,
     required String mimeType,
   }) async {
-    final bytes = await _client.storage.from('patient-photos').upload(
-          '$patientId/${DateTime.now().millisecondsSinceEpoch}',
-          _fileToBytes(filePath),
+    final storagePath =
+        '$patientId/${DateTime.now().millisecondsSinceEpoch}';
+    final bytes = await File(filePath).readAsBytes();
+    await _client.storage.from('patients').uploadBinary(
+          storagePath,
+          bytes,
           fileOptions: FileOptions(contentType: mimeType),
         );
-
-    final publicUrl = _client.storage
-        .from('patient-photos')
-        .getPublicUrl('$patientId/${DateTime.now().millisecondsSinceEpoch}');
-
-    return publicUrl;
+    return storagePath;
   }
 
-  /// Upload raw photo bytes to Supabase storage.
+  /// Upload raw photo bytes to private Supabase storage.
   Future<String> upsertPhotoBytes({
     required String path,
     required List<int> bytes,
     required String mimeType,
   }) async {
-    await _client.storage.from('patient-photos').uploadBinary(
+    await _client.storage.from('patients').uploadBinary(
           path,
-          bytes,
+          Uint8List.fromList(bytes),
           fileOptions: FileOptions(contentType: mimeType, upsert: true),
         );
-    final publicUrl = _client.storage
-        .from('patient-photos')
-        .getPublicUrl(path);
-    return publicUrl;
+    return path;
   }
 
   /// Delete a patient photo from storage.

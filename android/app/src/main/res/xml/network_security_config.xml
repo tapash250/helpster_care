@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Helpster Care Production Network Security Config.
+  Enforces HTTPS/TLS for all network traffic and disables cleartext HTTP.
+  Complies with Android Security Best Practices & Google Play User Data Policy.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

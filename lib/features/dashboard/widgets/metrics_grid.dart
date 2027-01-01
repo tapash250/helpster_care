@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/features/dashboard/widgets/metric_card.dart';
 
@@ -12,7 +12,7 @@ class MetricsGrid extends StatelessWidget {
   });
 
   /// List of metric card data to display.
-  final List<_MetricItem> metrics;
+  final List<MetricItem> metrics;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +30,7 @@ class MetricsGrid extends StatelessWidget {
           ),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            childAspectRatio: 1.1,
+            mainAxisExtent: 142,
             crossAxisSpacing: AppSpacing.sm,
             mainAxisSpacing: AppSpacing.sm,
           ),
@@ -53,8 +53,8 @@ class MetricsGrid extends StatelessWidget {
 }
 
 /// Data for a single metric card in the grid.
-class _MetricItem {
-  const _MetricItem({
+class MetricItem {
+  const MetricItem({
     required this.icon,
     required this.value,
     required this.label,
@@ -72,7 +72,7 @@ class _MetricItem {
 }
 
 /// Helper to build metric items from [DashboardMetrics].
-_MetricItem _buildMetricItem({
+MetricItem _buildMetricItem({
   required IconData icon,
   required String value,
   required String label,
@@ -80,7 +80,7 @@ _MetricItem _buildMetricItem({
   String? subtitle,
   VoidCallback? onTap,
 }) {
-  return _MetricItem(
+  return MetricItem(
     icon: icon,
     value: value,
     label: label,
@@ -91,7 +91,7 @@ _MetricItem _buildMetricItem({
 }
 
 /// Constructs the standard list of dashboard metric items.
-List<_MetricItem> buildDashboardMetrics({
+List<MetricItem> buildDashboardMetrics({
   required String totalPatients,
   required String activeTreatments,
   required String pendingApprovals,
@@ -143,7 +143,7 @@ List<_MetricItem> buildDashboardMetrics({
 }
 
 /// Public helper to build metric items from dashboard data.
-List<_MetricItem> buildMetricItems({
+List<MetricItem> buildMetricItems({
   required String totalPatients,
   required String activeTreatments,
   required String pendingApprovals,

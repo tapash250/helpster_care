@@ -6,7 +6,8 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:helpster_care/shared/models/patient.dart';
-import 'package:helpster_care/features/patients/models/patient_filter.dart';
+import 'package:helpster_care/features/patients/datasources/local/offline_patient_local_datasource.dart';
+import 'package:helpster_care/features/patients/datasources/remote/patient_remote_datasource.dart';
 import 'package:helpster_care/features/patients/repositories/patient_repository.dart';
 import 'package:helpster_care/features/patients/states/patient_list_state.dart';
 
@@ -97,10 +98,8 @@ final patientListProvider =
 
 /// Repository provider (shared across controllers).
 final patientRepositoryProvider = Provider<PatientRepository>((ref) {
-  // In production, this would resolve the datasource dependencies.
-  // Here we throw — the app must override this provider during setup.
-  throw UnimplementedError(
-    'PatientRepository must be provided. '
-    'Override patientRepositoryProvider in your app setup.',
+  return PatientRepository(
+    local: OfflinePatientLocalDatasource(),
+    remote: PatientRemoteDatasource(),
   );
 });

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -163,7 +163,6 @@ class _TreatmentFormScreenState extends ConsumerState<TreatmentFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -188,7 +187,7 @@ class _TreatmentFormScreenState extends ConsumerState<TreatmentFormScreen> {
                           'Patient: $_patientName ($_patientId)',
                         )
                       else
-                        _InfoText('Patient not selected'),
+                        const _InfoText('Patient not selected'),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -212,7 +211,7 @@ class _TreatmentFormScreenState extends ConsumerState<TreatmentFormScreen> {
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: _TypeOption(
-                              icon: Icons.surgery_outlined,
+                              icon: Icons.medical_services_outlined,
                               label: 'Surgical',
                               isSelected:
                                   _treatmentType == 'SURGICAL',
@@ -385,7 +384,7 @@ class _TreatmentFormScreenState extends ConsumerState<TreatmentFormScreen> {
           ),
           if (_isSubmitting)
             Container(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               child: const Center(child: CircularProgressIndicator()),
             ),
         ],
@@ -427,11 +426,11 @@ class _TypeOption extends StatelessWidget {
           border: Border.all(
             color: isSelected
                 ? theme.colorScheme.primary
-                : theme.colorScheme.outline.withOpacity(0.3),
+                : theme.colorScheme.outline.withValues(alpha: 0.3),
             width: isSelected ? 2 : 1,
           ),
           color: isSelected
-              ? theme.colorScheme.primaryContainer.withOpacity(0.3)
+              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
               : null,
         ),
         child: Column(

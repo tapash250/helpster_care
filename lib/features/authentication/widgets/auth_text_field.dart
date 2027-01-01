@@ -1,13 +1,12 @@
 /// Reusable styled text field for auth forms.
 ///
 /// Wraps [TextFormField] with Material 3 theming and consistent error handling.
-/// Uses design tokens instead of hardcoded values (AGENTS.md §32–§33).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/spacing.dart';
 import '../../../app/theme/radius.dart';
+import '../../../app/theme/spacing.dart';
 
 /// A reusable [TextFormField] for authentication screens with consistent
 /// Material 3 styling, leading icon, label, and validation error display.
@@ -16,8 +15,10 @@ class AuthTextField extends StatelessWidget {
   const AuthTextField({
     super.key,
     required this.label,
-    required this.icon,
-    required this.onSaved,
+    this.hint,
+    this.icon,
+    this.prefixIcon,
+    this.onSaved,
     this.validator,
     this.obscureText = false,
     this.keyboardType = TextInputType.text,
@@ -25,41 +26,27 @@ class AuthTextField extends StatelessWidget {
     this.autofillHints,
     this.controller,
     this.suffix,
+    this.suffixIcon,
   });
 
-  /// Label text displayed above the field and as the floating label.
   final String label;
-
-  /// Leading icon shown inside the field.
-  final IconData icon;
-
-  /// Called with the validated value when the form is saved.
-  final ValueChanged<String> onSaved;
-
-  /// Optional validation function. Return an error [String] or `null`.
+  final String? hint;
+  final IconData? icon;
+  final IconData? prefixIcon;
+  final ValueChanged<String>? onSaved;
   final FormFieldValidator<String>? validator;
-
-  /// Whether to obscure the text (password fields).
   final bool obscureText;
-
-  /// Keyboard type for the field.
   final TextInputType keyboardType;
-
-  /// Text input action for the field.
   final TextInputAction textInputAction;
-
-  /// Autofill hints for platform autofill.
   final Iterable<String>? autofillHints;
-
-  /// Optional external controller.
   final TextEditingController? controller;
-
-  /// Optional suffix widget (e.g. visibility toggle).
   final Widget? suffix;
+  final Widget? suffixIcon;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final leadingIcon = prefixIcon ?? icon;
     return TextFormField(
       controller: controller,
       obscureText: obscureText,
@@ -69,9 +56,9 @@ class AuthTextField extends StatelessWidget {
       style: theme.textTheme.bodyLarge,
       decoration: InputDecoration(
         labelText: label,
-        hintText: label,
-        prefixIcon: Icon(icon),
-        suffixIcon: suffix,
+        hintText: hint ?? label,
+        prefixIcon: leadingIcon != null ? Icon(leadingIcon) : null,
+        suffixIcon: suffixIcon ?? suffix,
         filled: true,
         fillColor: theme.colorScheme.surfaceContainerHighest.withAlpha(80),
         border: OutlineInputBorder(
@@ -80,7 +67,9 @@ class AuthTextField extends StatelessWidget {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: theme.colorScheme.outline.withAlpha(100)),
+          borderSide: BorderSide(
+            color: theme.colorScheme.outline.withAlpha(100),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -101,8 +90,8 @@ class AuthTextField extends StatelessWidget {
       ),
       validator: validator,
       onSaved: (value) {
-        if (value != null) {
-          onSaved(value);
+        if (value != null && onSaved != null) {
+          onSaved!(value);
         }
       },
     );

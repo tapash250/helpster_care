@@ -23,41 +23,41 @@ sealed class AppException implements Exception {
 /// Thrown when a requested patient cannot be found.
 class PatientNotFoundException extends AppException {
   /// Creates a [PatientNotFoundException].
-  const PatientNotFoundException([String message = 'Patient not found'])
-      : super(message, code: 'PATIENT_NOT_FOUND');
+  const PatientNotFoundException([super.message = 'Patient not found'])
+      : super(code: 'PATIENT_NOT_FOUND');
 }
 
 /// Thrown when a user is not assigned to the required hospital.
 class HospitalNotAssignedException extends AppException {
   /// Creates a [HospitalNotAssignedException].
-  const HospitalNotAssignedException([String message = 'Hospital not assigned'])
-      : super(message, code: 'HOSPITAL_NOT_ASSIGNED');
+  const HospitalNotAssignedException([super.message = 'Hospital not assigned'])
+      : super(code: 'HOSPITAL_NOT_ASSIGNED');
 }
 
 /// Thrown when the caller lacks a required permission.
 class PermissionDeniedException extends AppException {
   /// Creates a [PermissionDeniedException].
-  const PermissionDeniedException([String message = 'Permission denied'])
-      : super(message, code: 'PERMISSION_DENIED');
+  const PermissionDeniedException([super.message = 'Permission denied'])
+      : super(code: 'PERMISSION_DENIED');
 }
 
 /// Thrown when offline synchronization fails or conflicts.
 class SynchronizationException extends AppException {
   /// Creates a [SynchronizationException].
-  const SynchronizationException([String message = 'Synchronization failed'])
-      : super(message, code: 'SYNC_CONFLICT');
+  const SynchronizationException([super.message = 'Synchronization failed'])
+      : super(code: 'SYNC_CONFLICT');
 }
 
 /// Thrown when input validation fails.
 class ValidationException extends AppException {
   /// Creates a [ValidationException].
-  const ValidationException([String message = 'Validation failed'])
-      : super(message, code: 'VALIDATION_FAILED');
+  const ValidationException([super.message = 'Validation failed'])
+      : super(code: 'VALIDATION_FAILED');
 }
 
 /// Thrown when a document upload fails.
 class DocumentUploadException extends AppException {
   /// Creates a [DocumentUploadException].
-  const DocumentUploadException([String message = 'Document upload failed'])
-      : super(message, code: 'DOCUMENT_UPLOAD_FAILED');
+  const DocumentUploadException([super.message = 'Document upload failed'])
+      : super(code: 'DOCUMENT_UPLOAD_FAILED');
 }

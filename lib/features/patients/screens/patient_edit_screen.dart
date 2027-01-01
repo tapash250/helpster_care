@@ -1,17 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:helpster_care/app/theme/spacing.dart';
-import 'package:helpster_care/app/theme/radius.dart';
-import 'package:helpster_care/shared/models/patient.dart';
 import 'package:helpster_care/shared/widgets/async_value_widget.dart';
-import 'package:helpster_care/shared/widgets/loading_overlay.dart';
 import 'package:helpster_care/features/patients/controllers/patient_detail_controller.dart';
 import 'package:helpster_care/features/patients/controllers/patient_form_controller.dart';
 import 'package:helpster_care/features/patients/controllers/patient_list_controller.dart';
-import 'package:helpster_care/features/patients/routes/patient_routes.dart';
 import 'package:helpster_care/features/patients/states/patient_form_state.dart';
-import 'package:helpster_care/features/patients/validators/patient_validators.dart';
 
 /// Screen for editing an existing patient.
 class PatientEditScreen extends ConsumerStatefulWidget {
@@ -133,7 +128,7 @@ class _PatientEditScreenState extends ConsumerState<PatientEditScreen> {
 
             // Status dropdown
             DropdownButtonFormField<String>(
-              value: formState.status,
+              initialValue: formState.status,
               decoration: const InputDecoration(
                 labelText: 'Status',
                 border: OutlineInputBorder(),
@@ -176,7 +171,7 @@ class _PatientEditScreenState extends ConsumerState<PatientEditScreen> {
 
             // Gender
             DropdownButtonFormField<String>(
-              value: formState.gender,
+              initialValue: formState.gender,
               decoration: const InputDecoration(
                 labelText: 'Gender',
                 border: OutlineInputBorder(),

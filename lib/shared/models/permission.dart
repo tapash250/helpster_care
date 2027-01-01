@@ -5,7 +5,7 @@ part 'permission.g.dart';
 
 /// Permission entity from the database.
 @freezed
-class Permission with _$Permission {
+abstract class Permission with _$Permission {
   const factory Permission({
     required String id,
     required String code,

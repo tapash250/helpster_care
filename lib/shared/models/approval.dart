@@ -5,7 +5,7 @@ part 'approval.g.dart';
 
 /// Workflow state.
 @freezed
-class WorkflowState with _$WorkflowState {
+abstract class WorkflowState with _$WorkflowState {
   const factory WorkflowState({
     required String code,
     required String label,
@@ -18,7 +18,7 @@ class WorkflowState with _$WorkflowState {
 
 /// Approval record.
 @freezed
-class Approval with _$Approval {
+abstract class Approval with _$Approval {
   const factory Approval({
     required String id,
     required String patientId,
@@ -42,7 +42,7 @@ class Approval with _$Approval {
 
 /// Approval history (immutable transition log).
 @freezed
-class ApprovalHistory with _$ApprovalHistory {
+abstract class ApprovalHistory with _$ApprovalHistory {
   const factory ApprovalHistory({
     required String id,
     required String approvalId,

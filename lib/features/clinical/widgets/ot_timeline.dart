@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/spacing.dart';
-import '../../../app/theme/radius.dart';
 import '../../../shared/widgets/status_badge.dart';
 
 /// OT Timeline widget showing scheduled surgeries.
@@ -25,7 +24,7 @@ class OTTimeline extends StatelessWidget {
           child: Column(
             children: [
               Icon(Icons.schedule, size: 48,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.4)),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4)),
               const SizedBox(height: AppSpacing.sm),
               Text(emptyMessage,
                   style: Theme.of(context).textTheme.bodyMedium),
@@ -39,7 +38,7 @@ class OTTimeline extends StatelessWidget {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: schedules.length,
-      separatorBuilder: (_, __) => const Divider(height: 1),
+      separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final schedule = schedules[index];
         final patient = schedule['patients'] as Map<String, dynamic>?;

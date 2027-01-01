@@ -1,11 +1,10 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:helpster_care/shared/models/hospital.dart';
 import 'package:helpster_care/shared/models/department.dart';
 import 'package:helpster_care/shared/models/ward.dart';
 import 'package:helpster_care/shared/models/bed.dart';
 import 'package:helpster_care/features/hospitals/models/hospital_filter.dart';
 import 'package:helpster_care/features/hospitals/states/hospital_state.dart';
-import 'package:helpster_care/features/hospitals/validators/hospital_validators.dart';
 import 'package:helpster_care/features/hospitals/repositories/hospital_repository.dart';
 
 /// Notifier that manages the hospital list state.

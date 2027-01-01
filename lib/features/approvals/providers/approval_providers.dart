@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/providers.dart';
 import '../repositories/approval_repository.dart';
@@ -8,7 +7,9 @@ import '../models/approval_filter.dart';
 /// Provider for ApprovalRepository.
 final approvalRepositoryProvider = Provider<ApprovalRepository>((ref) {
   final supabase = ref.watch(supabaseServiceProvider);
-  return ApprovalRepository(supabaseClient: supabase.client);
+  return ApprovalRepository(
+    supabaseClient: supabase.isInitialized ? supabase.client : null,
+  );
 });
 
 /// Provider for the filtered approval list.

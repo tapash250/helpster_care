@@ -1,14 +1,15 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/radius.dart';
-import 'package:helpster_care/shared/widgets/widgets.dart';
-import 'package:helpster_care/features/clinical/providers/treatment_providers.dart';
+import 'package:helpster_care/app/theme/spacing.dart';
+import 'package:helpster_care/app/theme/theme_extensions.dart';
 import 'package:helpster_care/features/clinical/controllers/ot_controller.dart';
-import 'package:helpster_care/features/clinical/widgets/ot_timeline.dart';
+import 'package:helpster_care/features/clinical/providers/treatment_providers.dart';
+import 'package:helpster_care/shared/widgets/widgets.dart';
 
-/// Calendar-like schedule screen for OT slots with status actions.
+/// OT Schedule screen (shell-embedded — no nested AppBar), with responsive
+/// Wrap legend, semantic theme colors, and safe state updates.
 class OTScheduleScreen extends ConsumerStatefulWidget {
   const OTScheduleScreen({super.key});
 
@@ -22,251 +23,222 @@ class _OTScheduleScreenState extends ConsumerState<OTScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final semantic = context.helpsterColors;
     final schedulesAsync = ref.watch(otScheduleListProvider(_hospitalId));
+    final scheduleCount = schedulesAsync.maybeWhen(
+      data: (list) => list.length,
+      orElse: () => 0,
+    );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('OT Schedule'),
-        centerTitle: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(otScheduleListProvider),
+    return Column(
+      children: <Widget>[
+        // Compact header bar (no nested AppBar)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.xs,
           ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // Date header
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLow,
-              border: Border(
-                bottom: BorderSide(
-                  color: theme.dividerColor.withOpacity(0.3),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Operating Theatre Schedule',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'Today · ${_todayDate()} · $scheduleCount surger${scheduleCount == 1 ? 'y' : 'ies'}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.today,
-                  color: theme.colorScheme.primary,
-                  size: 20,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  'Today - ${_todayDate()}',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  '${_scheduleCount} surgeries',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded),
+                tooltip: 'Refresh OT schedules',
+                onPressed: () => ref.invalidate(otScheduleListProvider),
+              ),
+            ],
+          ),
+        ),
+
+        // Responsive status legend (Wrap prevents narrow-screen overflow)
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.xs,
+          ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.xs,
+              children: <Widget>[
+                _LegendDot(color: semantic.brandTeal, label: 'In Progress'),
+                _LegendDot(color: semantic.info, label: 'Scheduled'),
+                _LegendDot(color: semantic.success, label: 'Completed'),
+                _LegendDot(color: theme.colorScheme.error, label: 'Cancelled'),
               ],
             ),
           ),
+        ),
 
-          // Status legend
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                _LegendDot(color: Colors.teal, label: 'In Progress'),
-                const SizedBox(width: AppSpacing.sm),
-                _LegendDot(color: Colors.blue, label: 'Scheduled'),
-                const SizedBox(width: AppSpacing.sm),
-                _LegendDot(color: Colors.green, label: 'Completed'),
-                const SizedBox(width: AppSpacing.sm),
-                _LegendDot(color: Colors.red, label: 'Cancelled'),
-              ],
-            ),
-          ),
+        const Divider(height: 1),
 
-          const Divider(height: 1),
-
-          // OT schedule list
-          Expanded(
-            child: AsyncValueWidget<List<Map<String, dynamic>>>(
-              value: schedulesAsync,
-              data: (schedules) {
-                final count = _scheduleCount = schedules.length;
-                if (count == 0) {
-                  return const EmptyState(
-                    title: 'No OT schedules',
-                    subtitle:
-                        'There are no scheduled surgeries for today or upcoming.',
-                    icon: Icons.schedule,
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    ref.invalidate(otScheduleListProvider);
-                  },
-                  child: ListView.separated(
-                    padding: const EdgeInsets.only(
-                      top: AppSpacing.sm,
-                      bottom: AppSpacing.xxl,
-                    ),
-                    itemCount: schedules.length,
-                    separatorBuilder: (_, __) =>
-                        const Divider(height: 1, indent: AppSpacing.md),
-                    itemBuilder: (context, index) {
-                      final s = schedules[index];
-                      final patient =
-                          s['patients'] as Map<String, dynamic>?;
-                      final theatre = s['operating_theatres']
-                          as Map<String, dynamic>?;
-                      final status =
-                          s['status'] as String? ?? 'SCHEDULED';
-                      final scheduledStart = s['scheduled_start'] as String?;
-
-                      return _OTScheduleItem(
-                        patientName:
-                            patient?['full_name'] as String? ??
-                                'Unknown',
-                        patientId:
-                            patient?['patient_id'] as String? ?? '',
-                        procedure:
-                            s['procedure'] as String? ?? 'No procedure',
-                        theatreRoom:
-                            theatre?['theatre_room'] as String?,
-                        scheduledStart: scheduledStart != null
-                            ? DateTime.tryParse(scheduledStart)
-                            : null,
-                        scheduledEnd: s['scheduled_end'] != null
-                            ? DateTime.tryParse(
-                                s['scheduled_end'] as String)
-                            : null,
-                        status: status,
-                        primarySurgeon:
-                            s['primary_surgeon_name'] as String?,
-                        onStart: status == 'SCHEDULED'
-                            ? () => _startOT(s['id'] as String)
-                            : null,
-                        onComplete: status == 'IN_PROGRESS'
-                            ? () => _completeOT(s['id'] as String)
-                            : null,
-                        onCancel: status != 'COMPLETED' &&
-                                status != 'CANCELLED'
-                            ? () => _cancelOT(s['id'] as String)
-                            : null,
-                      );
-                    },
-                  ),
+        // OT schedule list
+        Expanded(
+          child: AsyncValueWidget<List<Map<String, dynamic>>>(
+            value: schedulesAsync,
+            data: (schedules) {
+              if (schedules.isEmpty) {
+                return const EmptyState(
+                  title: 'No OT schedules',
+                  subtitle:
+                      'There are no scheduled surgeries for today or upcoming.',
+                  icon: Icons.schedule_rounded,
                 );
-              },
-            ),
+              }
+
+              return RefreshIndicator(
+                onRefresh: () async {
+                  ref.invalidate(otScheduleListProvider);
+                },
+                child: ListView.separated(
+                  padding: const EdgeInsets.only(
+                    top: AppSpacing.sm,
+                    bottom: 88,
+                  ),
+                  itemCount: schedules.length,
+                  separatorBuilder: (_, _) =>
+                      const Divider(height: 1, indent: AppSpacing.md),
+                  itemBuilder: (context, index) {
+                    final s = schedules[index];
+                    final patient = s['patients'] as Map<String, dynamic>?;
+                    final theatre =
+                        s['operating_theatres'] as Map<String, dynamic>?;
+                    final status = s['status'] as String? ?? 'SCHEDULED';
+                    final scheduledStart = s['scheduled_start'] as String?;
+
+                    return _OTScheduleItem(
+                      patientName:
+                          patient?['full_name'] as String? ?? 'Unknown',
+                      patientId: patient?['patient_id'] as String? ?? '',
+                      procedure: s['procedure'] as String? ?? 'No procedure',
+                      theatreRoom: theatre?['theatre_room'] as String?,
+                      scheduledStart: scheduledStart != null
+                          ? DateTime.tryParse(scheduledStart)
+                          : null,
+                      scheduledEnd: s['scheduled_end'] != null
+                          ? DateTime.tryParse(s['scheduled_end'] as String)
+                          : null,
+                      status: status,
+                      primarySurgeon: s['primary_surgeon_name'] as String?,
+                      onStart: status == 'SCHEDULED'
+                          ? () => _startOT(s['id'] as String)
+                          : null,
+                      onComplete: status == 'IN_PROGRESS'
+                          ? () => _completeOT(s['id'] as String)
+                          : null,
+                      onCancel:
+                          status != 'COMPLETED' && status != 'CANCELLED'
+                              ? () => _cancelOT(s['id'] as String)
+                              : null,
+                    );
+                  },
+                ),
+              );
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  int _scheduleCount = 0;
-
   String _todayDate() {
     final now = DateTime.now();
-    final days = [
-      'Sun',
-      'Mon',
-      'Tue',
-      'Wed',
-      'Thu',
-      'Fri',
-      'Sat',
-    ];
-    final months = [
+    const days = <String>['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const months = <String>[
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
-    return '${days[now.weekday % 7]}, '
-        '${now.day} ${months[now.month - 1]} ${now.year}';
+    return '${days[now.weekday % 7]}, ${now.day} ${months[now.month - 1]} ${now.year}';
   }
 
   Future<void> _startOT(String scheduleId) async {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Start Surgery',
-      message: 'Mark this OT as in-progress?',
+      message: 'Mark this OT slot as in-progress?',
       confirmLabel: 'Start',
     );
-    if (confirmed == true) {
-      final success =
-          await ref.read(otControllerProvider.notifier).startOT(scheduleId);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? 'OT marked as in-progress'
-                : 'Failed to start OT',
-          ),
-          backgroundColor: success ? Colors.green : Colors.red,
+    if (confirmed != true) return;
+    final success =
+        await ref.read(otControllerProvider.notifier).startOT(scheduleId);
+    if (!mounted) return;
+    final semantic = context.helpsterColors;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success ? 'OT marked as in-progress' : 'Failed to start OT',
         ),
-      );
-    }
+        backgroundColor:
+            success ? semantic.success : Theme.of(context).colorScheme.error,
+      ),
+    );
   }
 
   Future<void> _completeOT(String scheduleId) async {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Complete Surgery',
-      message: 'Mark this OT as completed?',
+      message: 'Mark this OT slot as completed?',
       confirmLabel: 'Complete',
     );
-    if (confirmed == true) {
-      final success = await ref
-          .read(otControllerProvider.notifier)
-          .completeOT(scheduleId);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? 'OT marked as completed'
-                : 'Failed to complete OT',
-          ),
-          backgroundColor: success ? Colors.green : Colors.red,
+    if (confirmed != true) return;
+    final success =
+        await ref.read(otControllerProvider.notifier).completeOT(scheduleId);
+    if (!mounted) return;
+    final semantic = context.helpsterColors;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success ? 'OT marked as completed' : 'Failed to complete OT',
         ),
-      );
-    }
+        backgroundColor:
+            success ? semantic.success : Theme.of(context).colorScheme.error,
+      ),
+    );
   }
 
   Future<void> _cancelOT(String scheduleId) async {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Cancel Surgery',
-      message: 'Are you sure you want to cancel this OT?',
-      confirmLabel: 'Cancel',
+      message: 'Are you sure you want to cancel this scheduled OT?',
+      confirmLabel: 'Cancel Surgery',
       isDestructive: true,
     );
-    if (confirmed == true) {
-      final success = await ref
-          .read(otControllerProvider.notifier)
-          .cancelOT(scheduleId, 'Cancelled by clinician');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            success
-                ? 'OT cancelled'
-                : 'Failed to cancel OT',
-          ),
-          backgroundColor: success ? Colors.green : Colors.red,
-        ),
-      );
-    }
+    if (confirmed != true) return;
+    final success = await ref
+        .read(otControllerProvider.notifier)
+        .cancelOT(scheduleId, 'Cancelled by clinician');
+    if (!mounted) return;
+    final semantic = context.helpsterColors;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(success ? 'OT cancelled' : 'Failed to cancel OT'),
+        backgroundColor:
+            success ? semantic.warning : Theme.of(context).colorScheme.error,
+      ),
+    );
   }
 }
 
@@ -300,169 +272,155 @@ class _OTScheduleItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final semantic = context.helpsterColors;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.sm,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Time column
-          SizedBox(
-            width: 56,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _formatTime(scheduledStart),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (scheduledEnd != null)
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            SizedBox(
+              width: 54,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
                   Text(
-                    _formatTime(scheduledEnd),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                    _formatTime(scheduledStart),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-              ],
-            ),
-          ),
-
-          // Vertical line
-          SizedBox(
-            width: 24,
-            child: Column(
-              children: [
-                Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _statusColor(status),
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withOpacity(0.3),
-                      width: 2,
+                  if (scheduledEnd != null)
+                    Text(
+                      _formatTime(scheduledEnd),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                ),
-                Expanded(
-                  child: Container(
-                    width: 2,
-                    color: theme.dividerColor.withOpacity(0.3),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Content
-          Expanded(
-            child: Card(
-              margin: EdgeInsets.zero,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
+                ],
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Header
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            patientName,
-                            style:
-                                theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
+            ),
+            SizedBox(
+              width: 24,
+              child: Column(
+                children: <Widget>[
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _statusColor(context, status),
+                    ),
+                  ),
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: theme.dividerColor.withValues(alpha: 0.3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Card(
+                margin: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              patientName,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          const SizedBox(width: 6),
+                          StatusBadge(label: status, small: true),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(procedure, style: theme.textTheme.bodyMedium),
+                      if (theatreRoom != null || primarySurgeon != null) ...<Widget>[
+                        const SizedBox(height: 2),
+                        Text(
+                          <String>[
+                            if (theatreRoom != null) 'Room $theatreRoom',
+                            ?primarySurgeon,
+                          ].join(' · '),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                        StatusBadge(label: status, small: true),
                       ],
-                    ),
-                    const SizedBox(height: 4),
-
-                    // Procedure
-                    Text(
-                      procedure,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 2),
-
-                    // Details
-                    if (theatreRoom != null || primarySurgeon != null)
-                      Text(
-                        [
-                          if (theatreRoom != null) 'Room $theatreRoom',
-                          if (primarySurgeon != null) primarySurgeon,
-                        ].join(' · '),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-
-                    // Action buttons
-                    if (onStart != null ||
-                        onComplete != null ||
-                        onCancel != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.sm),
-                        child: Row(
-                          children: [
-                            if (onStart != null)
-                              _ActionChip(
-                                label: 'Start',
-                                icon: Icons.play_arrow,
-                                color: Colors.teal,
-                                onTap: onStart!,
-                              ),
-                            if (onComplete != null) ...[
-                              const SizedBox(width: AppSpacing.xs),
-                              _ActionChip(
-                                label: 'Complete',
-                                icon: Icons.check,
-                                color: Colors.green,
-                                onTap: onComplete!,
-                              ),
+                      if (onStart != null ||
+                          onComplete != null ||
+                          onCancel != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.sm),
+                          child: Wrap(
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
+                            children: <Widget>[
+                              if (onStart != null)
+                                _ActionChip(
+                                  label: 'Start',
+                                  icon: Icons.play_arrow_rounded,
+                                  color: semantic.brandTeal,
+                                  onTap: onStart!,
+                                ),
+                              if (onComplete != null)
+                                _ActionChip(
+                                  label: 'Complete',
+                                  icon: Icons.check_rounded,
+                                  color: semantic.success,
+                                  onTap: onComplete!,
+                                ),
+                              if (onCancel != null)
+                                _ActionChip(
+                                  label: 'Cancel',
+                                  icon: Icons.close_rounded,
+                                  color: theme.colorScheme.error,
+                                  onTap: onCancel!,
+                                ),
                             ],
-                            if (onCancel != null) ...[
-                              const SizedBox(width: AppSpacing.xs),
-                              _ActionChip(
-                                label: 'Cancel',
-                                icon: Icons.close,
-                                color: Colors.red,
-                                onTap: onCancel!,
-                              ),
-                            ],
-                          ],
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Color _statusColor(String status) {
+  Color _statusColor(BuildContext context, String status) {
+    final semantic = context.helpsterColors;
     switch (status.toUpperCase()) {
       case 'IN_PROGRESS':
-        return Colors.teal;
+        return semantic.brandTeal;
       case 'COMPLETED':
-        return Colors.green;
+        return semantic.success;
       case 'CANCELLED':
-        return Colors.red;
+        return Theme.of(context).colorScheme.error;
       default:
-        return Colors.blue;
+        return semantic.info;
     }
   }
 
@@ -491,25 +449,22 @@ class _ActionChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.pill),
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: 4,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.pill),
-          color: color.withOpacity(0.1),
-          border: Border.all(color: color.withOpacity(0.3)),
+          color: color.withValues(alpha: 0.12),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: color),
+          children: <Widget>[
+            Icon(icon, size: 15, color: color),
             const SizedBox(width: 4),
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
                 color: color,
               ),
             ),
@@ -531,14 +486,11 @@ class _LegendDot extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
+      children: <Widget>[
         Container(
           width: 8,
           height: 8,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: color,
-          ),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: color),
         ),
         const SizedBox(width: 4),
         Text(

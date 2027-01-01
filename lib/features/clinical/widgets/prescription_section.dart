@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/spacing.dart';
 import '../../../shared/widgets/data_card.dart';
 
@@ -45,11 +45,11 @@ class PrescriptionSection extends StatelessWidget {
             final p = entry.value;
             return DataCard(
               title: p['medication'] as String? ?? '',
-              subtitle: [
-                if (p['dosage'] != null) p['dosage'],
-                if (p['frequency'] != null) p['frequency'],
-                if (p['duration'] != null) p['duration'],
-              ].where((s) => s!.isNotEmpty).join(' · '),
+              subtitle: <String>[
+                if (p['dosage'] is String) p['dosage'] as String,
+                if (p['frequency'] is String) p['frequency'] as String,
+                if (p['duration'] is String) p['duration'] as String,
+              ].where((String s) => s.isNotEmpty).join(' · '),
             );
           }),
       ],

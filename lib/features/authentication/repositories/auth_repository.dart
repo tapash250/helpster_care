@@ -5,6 +5,10 @@
 /// try/catch (AGENTS.md §158, §164).
 library;
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'package:helpster_care/core/services/app_error_formatter.dart';
+
 import '../datasources/remote/auth_datasource.dart';
 
 /// Result of a sign-in or sign-up operation.
@@ -14,14 +18,23 @@ sealed class AuthResult {
 
 /// Operation succeeded.
 class AuthSuccess extends AuthResult {
-  const AuthSuccess({this.userId});
+  const AuthSuccess({
+    this.userId,
+    this.user,
+    this.requiresEmailVerification = false,
+  });
+
   final String? userId;
+  final User? user;
+  final bool requiresEmailVerification;
 }
 
 /// Operation failed.
 class AuthFailure extends AuthResult {
-  const AuthFailure(this.message);
+  const AuthFailure(this.message, {this.isEmailUnconfirmed = false});
+
   final String message;
+  final bool isEmailUnconfirmed;
 }
 
 /// Repository for authentication operations.
@@ -33,9 +46,6 @@ class AuthRepository {
   final AuthRemoteDataSource _dataSource;
 
   /// Sign in with email and password.
-  ///
-  /// Returns an [AuthResult] — callers should pattern-match on [AuthSuccess]
-  /// or [AuthFailure] instead of using try/catch.
   Future<AuthResult> signIn({
     required String email,
     required String password,
@@ -45,15 +55,23 @@ class AuthRepository {
         email: email,
         password: password,
       );
-      return AuthSuccess(userId: response.user?.id);
+      if (response.session == null || response.user == null) {
+        return const AuthFailure(
+          'Sign-in did not return an active session. Please verify your email or try again.',
+        );
+      }
+      return AuthSuccess(
+        userId: response.user?.id,
+        user: response.user,
+      );
     } catch (e) {
-      return AuthFailure(_mapError(e));
+      final unconfirmed = e is AuthException &&
+          e.message.toLowerCase().contains('email not confirmed');
+      return AuthFailure(_mapError(e), isEmailUnconfirmed: unconfirmed);
     }
   }
 
   /// Sign up with email and password.
-  ///
-  /// [fullName] is stored as user metadata. Returns an [AuthResult].
   Future<AuthResult> signUp({
     required String fullName,
     required String email,
@@ -63,17 +81,30 @@ class AuthRepository {
       final response = await _dataSource.signUp(
         email: email,
         password: password,
-        data: {'full_name': fullName},
+        data: <String, dynamic>{'full_name': fullName},
       );
-      return AuthSuccess(userId: response.user?.id);
+      final requiresVerification = response.session == null;
+      return AuthSuccess(
+        userId: response.user?.id,
+        user: response.user,
+        requiresEmailVerification: requiresVerification,
+      );
     } catch (e) {
       return AuthFailure(_mapError(e));
     }
   }
 
+  /// Resend signup verification email.
+  Future<String?> resendConfirmationEmail(String email) async {
+    try {
+      await _dataSource.resendConfirmationEmail(email);
+      return null;
+    } catch (e) {
+      return _mapError(e);
+    }
+  }
+
   /// Send a password reset email.
-  ///
-  /// Returns `null` on success or an error [String] on failure.
   Future<String?> resetPassword(String email) async {
     try {
       await _dataSource.resetPassword(email);
@@ -83,14 +114,14 @@ class AuthRepository {
     }
   }
 
+  /// Fetches the authenticated user's primary RBAC role code from Supabase.
+  Future<String?> fetchUserRoleCode() => _dataSource.fetchUserRoleCode();
+
   /// Sign out the current user.
   Future<void> signOut() => _dataSource.signOut();
 
-  /// Map an exception to a user-facing error message.
+  /// Map an exception to a user-facing, PHI-safe error message.
   String _mapError(Object error) {
-    if (error is AuthException) {
-      return error.message;
-    }
-    return 'An unexpected error occurred. Please try again.';
+    return AppErrorFormatter.toUserMessage(error);
   }
 }

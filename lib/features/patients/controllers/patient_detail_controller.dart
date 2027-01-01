@@ -5,19 +5,19 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:helpster_care/features/patients/repositories/patient_repository.dart';
+import 'package:helpster_care/features/patients/providers/patient_list_provider.dart';
 import 'package:helpster_care/shared/models/patient.dart';
 
 /// Aggregate data for the patient detail screen.
 class PatientDetailData {
   const PatientDetailData({
     required this.patient,
-    this.contacts = const [],
-    this.addresses = const [],
-    this.guardians = const [],
-    this.assignments = const [],
-    this.statusHistory = const [],
-    this.notes = const [],
+    this.contacts = const <PatientContact>[],
+    this.addresses = const <PatientAddress>[],
+    this.guardians = const <PatientGuardian>[],
+    this.assignments = const <PatientAssignment>[],
+    this.statusHistory = const <PatientStatusHistory>[],
+    this.notes = const <PatientNote>[],
   });
 
   final Patient patient;
@@ -29,11 +29,14 @@ class PatientDetailData {
   final List<PatientNote> notes;
 }
 
-/// Notifier that loads full detail for a single patient.
-class PatientDetailController
-    extends FamilyAsyncNotifier<PatientDetailData, String> {
+/// Riverpod 3 family AsyncNotifier that loads full detail for a single patient.
+class PatientDetailController extends AsyncNotifier<PatientDetailData> {
+  PatientDetailController(this.arg);
+
+  final String arg;
+
   @override
-  Future<PatientDetailData> build(String arg) async {
+  Future<PatientDetailData> build() async {
     final repo = ref.watch(patientRepositoryProvider);
     final patient = await repo.getPatientById(arg);
 
@@ -41,23 +44,21 @@ class PatientDetailController
       throw StateError('Patient not found: $arg');
     }
 
-    final results = await Future.wait([
-      repo.getContacts(arg),
-      repo.getAddresses(arg),
-      repo.getGuardians(arg),
-      repo.getAssignments(arg),
-      repo.getStatusHistory(arg),
-      repo.getNotes(arg),
-    ]);
+    final contacts = await repo.getContacts(arg);
+    final addresses = await repo.getAddresses(arg);
+    final guardians = await repo.getGuardians(arg);
+    final assignments = await repo.getAssignments(arg);
+    final statusHistory = await repo.getStatusHistory(arg);
+    final notes = await repo.getNotes(arg);
 
     return PatientDetailData(
       patient: patient,
-      contacts: results[0] as List<PatientContact>,
-      addresses: results[1] as List<PatientAddress>,
-      guardians: results[2] as List<PatientGuardian>,
-      assignments: results[3] as List<PatientAssignment>,
-      statusHistory: results[4] as List<PatientStatusHistory>,
-      notes: results[5] as List<PatientNote>,
+      contacts: contacts,
+      addresses: addresses,
+      guardians: guardians,
+      assignments: assignments,
+      statusHistory: statusHistory,
+      notes: notes,
     );
   }
 
@@ -66,7 +67,7 @@ class PatientDetailController
 }
 
 /// Family provider for patient detail by id.
-final patientDetailControllerProvider = AsyncNotifierProviderFamily<
+final patientDetailControllerProvider = AsyncNotifierProvider.family<
     PatientDetailController, PatientDetailData, String>(
   PatientDetailController.new,
 );
@@ -75,5 +76,5 @@ final patientDetailControllerProvider = AsyncNotifierProviderFamily<
 final patientDetailProvider =
     Provider.family<AsyncValue<Patient?>, String>((ref, id) {
   final detail = ref.watch(patientDetailControllerProvider(id));
-  return detail.whenData((d) => d.patient);
+  return detail.whenData((PatientDetailData d) => d.patient);
 });

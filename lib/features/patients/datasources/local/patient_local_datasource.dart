@@ -46,7 +46,7 @@ class PatientLocalDatasource {
     final orderBy = 'ORDER BY ${filter?.sortField ?? 'created_at'} $orderDir';
 
     final rows = await _db.getAll(
-      "SELECT * FROM patients $where $orderBy",
+      'SELECT * FROM patients $where $orderBy',
       params,
     );
 
@@ -328,8 +328,8 @@ class PatientLocalDatasource {
         status: row['status'] as String? ?? 'DRAFT',
         hospitalId: row['hospital_id'] as String?,
         hospitalName: row['hospital_name'] as String?,
-        createdAt: _parseDateTime(row['created_at'] as String?),
-        updatedAt: _parseDateTime(row['updated_at'] as String?),
+        createdAt: _parseDateTime(row['created_at'] as String?) ?? DateTime.now(),
+        updatedAt: _parseDateTime(row['updated_at'] as String?) ?? DateTime.now(),
         createdBy: row['created_by'] as String?,
         updatedBy: row['updated_by'] as String?,
         deletedAt: _parseDateTime(row['deleted_at'] as String?),
