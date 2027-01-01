@@ -5,10 +5,13 @@
 /// hydrates strictly from the authenticated user's session and backend records.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'app_preferences_service.dart';
 import 'auth_service.dart';
 
 /// Represents an organization/charity tenant accessible to the signed-in user.
@@ -79,6 +82,10 @@ class AppContextState {
     this.profileEmail = '',
     this.profilePhone = '',
     this.localAvatarPath,
+    this.textScaleFactor,
+    this.reducedMotion = false,
+    this.onboardingCompleted = false,
+    this.recentSearches = const <String>[],
   });
 
   static const TenantOption emptyTenant = TenantOption(
@@ -117,6 +124,10 @@ class AppContextState {
   final String profileEmail;
   final String profilePhone;
   final String? localAvatarPath;
+  final double? textScaleFactor;
+  final bool reducedMotion;
+  final bool onboardingCompleted;
+  final List<String> recentSearches;
 
   bool get isSuperAdmin => activeRoleCode == 'SUPER_ADMIN';
   bool get isBangla => locale.languageCode == 'bn';
@@ -164,6 +175,11 @@ class AppContextState {
     String? profilePhone,
     String? localAvatarPath,
     bool clearLocalAvatar = false,
+    double? textScaleFactor,
+    bool resetTextScaleFactor = false,
+    bool? reducedMotion,
+    bool? onboardingCompleted,
+    List<String>? recentSearches,
   }) {
     return AppContextState(
       tenants: tenants ?? this.tenants,
@@ -183,6 +199,12 @@ class AppContextState {
       localAvatarPath: clearLocalAvatar
           ? null
           : (localAvatarPath ?? this.localAvatarPath),
+      textScaleFactor: resetTextScaleFactor
+          ? null
+          : (textScaleFactor ?? this.textScaleFactor),
+      reducedMotion: reducedMotion ?? this.reducedMotion,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      recentSearches: recentSearches ?? this.recentSearches,
     );
   }
 }
@@ -421,20 +443,102 @@ class AppContextNotifier extends Notifier<AppContextState> {
     );
   }
 
+  final AppPreferencesService _prefs = AppPreferencesService();
+  bool _prefsHydrated = false;
+
+  /// Loads persisted theme, language, accessibility, onboarding, and recent
+  /// search preferences from secure local storage.
+  Future<void> hydratePreferences() async {
+    if (_prefsHydrated) return;
+    _prefsHydrated = true;
+    final loaded = await _prefs.load();
+    state = state.copyWith(
+      themeMode: loaded.themeMode,
+      locale: Locale(loaded.languageCode),
+      textScaleFactor: loaded.textScaleFactor,
+      resetTextScaleFactor: loaded.textScaleFactor == null,
+      reducedMotion: loaded.reducedMotion,
+      onboardingCompleted: loaded.onboardingCompleted,
+      recentSearches: loaded.recentSearches,
+    );
+  }
+
+  void _persistPreferences() {
+    unawaited(
+      _prefs.save(
+        PersistedAppPreferences(
+          themeMode: state.themeMode,
+          languageCode: state.locale.languageCode,
+          textScaleFactor: state.textScaleFactor,
+          reducedMotion: state.reducedMotion,
+          onboardingCompleted: state.onboardingCompleted,
+          recentSearches: state.recentSearches,
+        ),
+      ),
+    );
+  }
+
   void setThemeMode(ThemeMode mode) {
     state = state.copyWith(themeMode: mode);
+    _persistPreferences();
   }
 
   void toggleDarkMode(bool isDark) {
     state = state.copyWith(
       themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
     );
+    _persistPreferences();
   }
 
   void toggleLocale() {
     state = state.copyWith(
       locale: state.isBangla ? const Locale('en') : const Locale('bn'),
     );
+    _persistPreferences();
+  }
+
+  void setLocale(Locale locale) {
+    state = state.copyWith(locale: locale);
+    _persistPreferences();
+  }
+
+  /// Sets an explicit text scale override (`0.85`–`1.40`), or `null` to follow
+  /// the Android system font size.
+  void setTextScaleFactor(double? factor) {
+    if (factor == null) {
+      state = state.copyWith(resetTextScaleFactor: true);
+    } else {
+      state = state.copyWith(textScaleFactor: factor.clamp(0.85, 1.4));
+    }
+    _persistPreferences();
+  }
+
+  void setReducedMotion(bool reduced) {
+    state = state.copyWith(reducedMotion: reduced);
+    _persistPreferences();
+  }
+
+  void markOnboardingCompleted() {
+    state = state.copyWith(onboardingCompleted: true);
+    _persistPreferences();
+  }
+
+  void addRecentSearch(String query) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    final next = <String>[
+      trimmed,
+      ...state.recentSearches.where(
+        (q) => q.toLowerCase() != trimmed.toLowerCase(),
+      ),
+    ].take(8).toList();
+    state = state.copyWith(recentSearches: next);
+    _persistPreferences();
+  }
+
+  void clearRecentSearches() {
+    state = state.copyWith(recentSearches: const <String>[]);
+    _persistPreferences();
   }
 
   void setOffline(bool offline) {
@@ -496,6 +600,10 @@ class AppContextNotifier extends Notifier<AppContextState> {
       profileEmail: '',
       profilePhone: '',
       localAvatarPath: null,
+      textScaleFactor: state.textScaleFactor,
+      reducedMotion: state.reducedMotion,
+      onboardingCompleted: state.onboardingCompleted,
+      recentSearches: const <String>[],
     );
   }
 }

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_patient"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_patient_short"
+        android:shortcutLongLabel="@string/shortcut_new_patient_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="org.helpstercare.helpster_care"
+            android:targetClass="org.helpstercare.helpster_care.MainActivity"
+            android:data="io.helpstercare.app://open/patients/create" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="ai_copilot"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_ai_copilot_short"
+        android:shortcutLongLabel="@string/shortcut_ai_copilot_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="org.helpstercare.helpster_care"
+            android:targetClass="org.helpstercare.helpster_care.MainActivity"
+            android:data="io.helpstercare.app://open/ai-copilot" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="hospitals"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_hospitals_short"
+        android:shortcutLongLabel="@string/shortcut_hospitals_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="org.helpstercare.helpster_care"
+            android:targetClass="org.helpstercare.helpster_care.MainActivity"
+            android:data="io.helpstercare.app://open/hospitals" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="staff_chat"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_staff_chat_short"
+        android:shortcutLongLabel="@string/shortcut_staff_chat_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="org.helpstercare.helpster_care"
+            android:targetClass="org.helpstercare.helpster_care.MainActivity"
+            android:data="io.helpstercare.app://open/staff-chat" />
+    </shortcut>
+</shortcuts>

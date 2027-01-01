@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 /// Tactile Light/Dark Capsule Toggle with Orbiting Glowing Knob & Dot-Matrix
@@ -105,6 +106,7 @@ class _GlowingThemeToggleState extends State<GlowingThemeToggle>
         onTapDown: (_) => _setPressed(true),
         onTapUp: (_) {
           _setPressed(false);
+          HapticFeedback.selectionClick();
           widget.onToggle(!widget.isDark);
         },
         onTapCancel: () => _setPressed(false),

@@ -486,6 +486,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ],
                           ),
+                          const SizedBox(height: 4),
+                          TextButton.icon(
+                            onPressed: isLoading
+                                ? null
+                                : () => context.push('/onboarding'),
+                            icon: const Icon(
+                              Icons.explore_outlined,
+                              size: 16,
+                            ),
+                            label: Text(
+                              isBn
+                                  ? 'হেল্পস্টার কেয়ার পরিচিতি দেখুন'
+                                  : 'How Helpster Care Works',
+                              style: const TextStyle(fontSize: 12.5),
+                            ),
+                          ),
                         ],
                       ),
                     ),

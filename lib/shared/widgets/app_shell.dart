@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:helpster_care/app/theme/spacing.dart';
 import 'package:helpster_care/app/theme/theme_extensions.dart';
 import 'package:helpster_care/core/services/auth_service.dart';
 import 'package:helpster_care/core/services/tenant_context_provider.dart';
+import 'package:helpster_care/shared/widgets/global_search_sheet.dart';
 import 'package:helpster_care/shared/widgets/glowing_press_button.dart';
 import 'package:helpster_care/shared/widgets/glowing_theme_toggle.dart';
 import 'package:helpster_care/shared/widgets/permission_gate.dart';
@@ -168,6 +170,12 @@ class HelpsterAppShell extends ConsumerWidget {
       labelBn: 'সেটিংস ও সিঙ্ক',
       icon: Icons.settings_rounded,
     ),
+    _NavItem(
+      path: '/settings/help',
+      labelEn: 'Help & Support',
+      labelBn: 'সহায়তা ও সাপোর্ট',
+      icon: Icons.help_outline_rounded,
+    ),
   ];
 
   int _selectedBottomIndex() {
@@ -250,256 +258,275 @@ class HelpsterAppShell extends ConsumerWidget {
     final roleSubtitle =
         '${_roleLabel(appCtx.activeRoleCode, isBn)} · $scopeShort';
 
-    return PopScope(
-      canPop: currentPath == '/',
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && currentPath != '/') {
-          context.go('/');
-        }
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+            showGlobalSearchSheet(context),
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+            showGlobalSearchSheet(context),
       },
-      child: Scaffold(
-      backgroundColor: semantic.canvas,
-      drawer: isWide ? null : _ModuleDrawer(currentPath: currentPath),
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(60),
-        child: Container(
-          color: semantic.heroStart,
-          child: SafeArea(
-            bottom: false,
-            child: Container(
-              height: 60,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Row(
-                children: [
-                  // 34x34 Official App Logo Squircle Badge (opens 18-module drawer)
-                  Builder(
-                    builder: (innerCtx) {
-                      return GlowingPressButton(
-                        borderRadius: 10,
-                        onTap: () {
-                          if (!isWide) {
-                            Scaffold.of(innerCtx).openDrawer();
-                          } else {
-                            context.go('/');
-                          }
-                        },
-                        child: Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(
-                              color: const Color(0x66FFCC66),
-                              width: 1.2,
-                            ),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Image.asset(
-                            'assets/images/brand_logo_icon.png',
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const Icon(
-                              Icons.health_and_safety_rounded,
-                              color: Color(0xFF5EEAD4),
-                              size: 20,
-                            ),
+      child: Focus(
+        autofocus: false,
+        child: PopScope(
+          canPop: currentPath == '/',
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && currentPath != '/') {
+              HapticFeedback.selectionClick();
+              context.go('/');
+            }
+          },
+          child: Scaffold(
+            backgroundColor: semantic.canvas,
+            drawer: isWide ? null : _ModuleDrawer(currentPath: currentPath),
+            appBar: PreferredSize(
+              preferredSize: const Size.fromHeight(60),
+              child: Container(
+                color: semantic.heroStart,
+                child: SafeArea(
+                  bottom: false,
+                  child: Container(
+                    height: 60,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      children: [
+                        // 34x34 Official App Logo Squircle Badge (opens 18-module drawer)
+                        Builder(
+                          builder: (innerCtx) {
+                            return Tooltip(
+                              message: isWide
+                                  ? 'Dashboard Overview'
+                                  : 'Open Navigation Menu',
+                              child: Semantics(
+                                button: true,
+                                label: isWide
+                                    ? 'Dashboard Overview'
+                                    : 'Open navigation drawer',
+                                child: GlowingPressButton(
+                                  borderRadius: 10,
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    if (!isWide) {
+                                      Scaffold.of(innerCtx).openDrawer();
+                                    } else {
+                                      context.go('/');
+                                    }
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 7,
+                                    ),
+                                    child: Container(
+                                      width: 34,
+                                      height: 34,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(9),
+                                        border: Border.all(
+                                          color: const Color(0x66FFCC66),
+                                          width: 1.2,
+                                        ),
+                                      ),
+                                      clipBehavior: Clip.antiAlias,
+                                      child: Image.asset(
+                                        'assets/images/brand_logo_icon.png',
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const Icon(
+                                          Icons.health_and_safety_rounded,
+                                          color: Color(0xFF5EEAD4),
+                                          size: 20,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 8),
+
+                        // 3D Sculpted "Helpster Care" Wordmark + Mint Scope Subtitle
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                height: 20,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Image.asset(
+                                    'assets/images/brand_wordmark.png',
+                                    height: 20,
+                                    fit: BoxFit.contain,
+                                    semanticLabel: 'Helpster Care',
+                                    errorBuilder: (_, _, _) => const Text(
+                                      'Helpster Care',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                roleSubtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFF8CD0C9),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 9),
+                        const SizedBox(width: 4),
 
-                  // 3D Sculpted "Helpster Care" Wordmark + Mint Scope Subtitle
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          height: 20,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Image.asset(
-                              'assets/images/brand_wordmark.png',
-                              height: 20,
-                              fit: BoxFit.contain,
-                              semanticLabel: 'Helpster Care',
-                              errorBuilder: (_, _, _) => const Text(
-                                'Helpster Care',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
+                        // Global Smart Search button (Ctrl+K / Cmd+K)
+                        Tooltip(
+                          message: isBn
+                              ? 'গ্লোবাল সার্চ'
+                              : 'Global Search (Ctrl+K)',
+                          child: Semantics(
+                            button: true,
+                            label: 'Global Search',
+                            child: GlowingPressButton(
+                              borderRadius: 99,
+                              onTap: () => showGlobalSearchSheet(context),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0x1DFFFFFF),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0x445EEAD4),
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.search_rounded,
+                                    color: Colors.white,
+                                    size: 17,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 1),
-                        Text(
-                          roleSubtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF8CD0C9),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
+                        const SizedBox(width: 5),
 
-                  // Harmonized 34dp EN / বাংলা Pill Button
-                  GlowingPressButton(
-                    borderRadius: 99,
-                    onTap: () =>
-                        ref.read(appContextProvider.notifier).toggleLocale(),
-                    child: Container(
-                      height: 32,
-                      constraints: const BoxConstraints(minWidth: 38),
-                      padding: const EdgeInsets.symmetric(horizontal: 9),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0x1DFFFFFF),
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: const Color(0x445EEAD4)),
-                      ),
-                      child: Text(
-                        isBn ? 'EN' : 'বাং',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-
-                  // Harmonized 56x32 Glowing Light/Dark Capsule Toggle
-                  GlowingThemeToggle(
-                    isDark: isDark,
-                    width: 56,
-                    height: 32,
-                    onToggle: (dark) => ref
-                        .read(appContextProvider.notifier)
-                        .toggleDarkMode(dark),
-                  ),
-                  const SizedBox(width: 6),
-
-                  // Harmonized 34x34 Mint Role Initials Avatar (opens Role & Hospital Sheet)
-                  GlowingPressButton(
-                    borderRadius: 99,
-                    onTap: () => _showContextSwitcher(context, ref),
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF5EEAD4),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFA7F3D0)),
-                      ),
-                      child: Text(
-                        _roleInitials(appCtx.activeRoleCode),
-                        style: const TextStyle(
-                          color: Color(0xFF05221F),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-      body: Row(
-        children: [
-          if (isWide)
-            NavigationRail(
-              extended: MediaQuery.sizeOf(context).width >= 1180,
-              selectedIndex: selectedIdx,
-              onDestinationSelected: (idx) =>
-                  context.go(_primaryBottomItems[idx].path),
-              destinations: _primaryBottomItems
-                  .map(
-                    (item) => NavigationRailDestination(
-                      icon: Icon(item.icon),
-                      label: Text(isBn ? item.labelBn : item.labelEn),
-                    ),
-                  )
-                  .toList(),
-              trailing: Expanded(
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: IconButton(
-                      tooltip: 'All Modules & Settings',
-                      icon: const Icon(Icons.settings_rounded),
-                      onPressed: () => context.go('/settings'),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          Expanded(
-            child: Column(
-              children: [
-                if (appCtx.isOffline)
-                  Container(
-                    width: double.infinity,
-                    color: const Color(0xFFB45309),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.wifi_off_rounded,
-                          size: 16,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            isBn
-                                ? 'অফলাইন মোড · ${appCtx.pendingSyncCount}টি পরিবর্তন সারিবদ্ধ'
-                                : 'Offline Mode · ${appCtx.pendingSyncCount} mutation(s) queued',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
+                        // Harmonized EN / বাংলা Pill Button
+                        Tooltip(
+                          message: isBn
+                              ? 'Switch language to English'
+                              : 'ভাষা বাংলায় পরিবর্তন করুন',
+                          child: Semantics(
+                            button: true,
+                            label: isBn
+                                ? 'Switch language to English'
+                                : 'Switch language to Bangla',
+                            child: GlowingPressButton(
+                              borderRadius: 99,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                ref
+                                    .read(appContextProvider.notifier)
+                                    .toggleLocale();
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                child: Container(
+                                  height: 32,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 36,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0x1DFFFFFF),
+                                    borderRadius: BorderRadius.circular(99),
+                                    border: Border.all(
+                                      color: const Color(0x445EEAD4),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    isBn ? 'EN' : 'বাং',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                        GlowingPressButton(
-                          borderRadius: 99,
-                          onTap: () => ref
+                        const SizedBox(width: 5),
+
+                        // Harmonized 54x32 Glowing Light/Dark Capsule Toggle
+                        GlowingThemeToggle(
+                          isDark: isDark,
+                          width: 54,
+                          height: 32,
+                          onToggle: (dark) => ref
                               .read(appContextProvider.notifier)
-                              .setOffline(!appCtx.isOffline),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFDE68A),
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Text(
-                              isBn ? 'সিঙ্ক করুন' : 'Reconnect & Sync',
-                              style: const TextStyle(
-                                color: Color(0xFF451A03),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
+                              .toggleDarkMode(dark),
+                        ),
+                        const SizedBox(width: 5),
+
+                        // Harmonized 34x34 Mint Role Initials Avatar (opens Role & Hospital Sheet)
+                        Tooltip(
+                          message: isBn
+                              ? 'অ্যাকাউন্ট ও হাসপাতাল স্কোপ'
+                              : 'Account & Hospital Scope',
+                          child: Semantics(
+                            button: true,
+                            label: 'Open account and hospital scope switcher',
+                            child: GlowingPressButton(
+                              borderRadius: 99,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                _showContextSwitcher(context, ref);
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 7,
+                                ),
+                                child: Container(
+                                  width: 34,
+                                  height: 34,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF5EEAD4),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFFA7F3D0),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _roleInitials(appCtx.activeRoleCode),
+                                    style: const TextStyle(
+                                      color: Color(0xFF05221F),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -507,26 +534,130 @@ class HelpsterAppShell extends ConsumerWidget {
                       ],
                     ),
                   ),
-                Expanded(child: child),
+                ),
+              ),
+            ),
+            body: Row(
+              children: [
+                if (isWide)
+                  NavigationRail(
+                    extended: MediaQuery.sizeOf(context).width >= 1180,
+                    selectedIndex: selectedIdx,
+                    onDestinationSelected: (idx) {
+                      HapticFeedback.selectionClick();
+                      context.go(_primaryBottomItems[idx].path);
+                    },
+                    destinations: _primaryBottomItems
+                        .map(
+                          (item) => NavigationRailDestination(
+                            icon: Icon(item.icon),
+                            label: Text(isBn ? item.labelBn : item.labelEn),
+                          ),
+                        )
+                        .toList(),
+                    trailing: Expanded(
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                          child: IconButton(
+                            tooltip: 'All Modules & Settings',
+                            icon: const Icon(Icons.settings_rounded),
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              context.go('/settings');
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      if (appCtx.isOffline)
+                        Container(
+                          width: double.infinity,
+                          color: const Color(0xFFB45309),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.wifi_off_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  isBn
+                                      ? 'অফলাইন মোড · ${appCtx.pendingSyncCount}টি পরিবর্তন সারিবদ্ধ'
+                                      : 'Offline Mode · ${appCtx.pendingSyncCount} mutation(s) queued',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              GlowingPressButton(
+                                borderRadius: 99,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  ref
+                                      .read(appContextProvider.notifier)
+                                      .setOffline(!appCtx.isOffline);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFDE68A),
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    isBn ? 'সিঙ্ক করুন' : 'Reconnect & Sync',
+                                    style: const TextStyle(
+                                      color: Color(0xFF451A03),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Expanded(child: child),
+                    ],
+                  ),
+                ),
               ],
             ),
+            floatingActionButton: showFab
+                ? _ContextualPrototypeFab(
+                    currentPath: currentPath,
+                    isBn: isBn,
+                  )
+                : null,
+            bottomNavigationBar: isWide
+                ? null
+                : _SymmetricalBottomBar(
+                    items: _primaryBottomItems,
+                    selectedIndex: selectedIdx,
+                    isBn: isBn,
+                    onSelect: (path) {
+                      HapticFeedback.selectionClick();
+                      context.go(path);
+                    },
+                  ),
           ),
-        ],
-      ),
-      floatingActionButton: showFab
-          ? _ContextualPrototypeFab(
-              currentPath: currentPath,
-              isBn: isBn,
-            )
-          : null,
-      bottomNavigationBar: isWide
-          ? null
-          : _SymmetricalBottomBar(
-              items: _primaryBottomItems,
-              selectedIndex: selectedIdx,
-              isBn: isBn,
-              onSelect: (path) => context.go(path),
-            ),
+        ),
       ),
     );
   }

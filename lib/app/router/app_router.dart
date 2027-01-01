@@ -20,10 +20,12 @@ import 'package:helpster_care/features/document_studio/screens/document_studio_s
 import 'package:helpster_care/features/documents/screens/medical_documents_vault_screen.dart';
 import 'package:helpster_care/features/hospitals/routes/hospital_routes.dart';
 import 'package:helpster_care/features/notifications/screens/notification_list_screen.dart';
+import 'package:helpster_care/features/onboarding/screens/onboarding_screen.dart';
 import 'package:helpster_care/features/patient_timeline/screens/patient_timeline_screen.dart';
 import 'package:helpster_care/features/patients/routes/patient_routes.dart';
 import 'package:helpster_care/features/payments/screens/payments_screen.dart';
 import 'package:helpster_care/features/reports/screens/reports_screen.dart';
+import 'package:helpster_care/features/settings/screens/help_support_screen.dart';
 import 'package:helpster_care/features/settings/screens/profile_screen.dart';
 import 'package:helpster_care/features/settings/screens/settings_screen.dart';
 import 'package:helpster_care/features/staff_chat/screens/staff_chat_screen.dart';
@@ -32,6 +34,7 @@ import 'package:helpster_care/shared/widgets/app_shell.dart';
 /// Centralized GoRouter route path constants for all 18 Helpster Care v2.0.0 modules.
 abstract final class AppRoutes {
   static const String dashboard = '/';
+  static const String onboarding = '/onboarding';
   static const String patients = '/patients';
   static const String patientTimeline = '/patient-timeline';
   static const String treatments = '/treatments';
@@ -50,6 +53,7 @@ abstract final class AppRoutes {
   static const String analytics = '/analytics';
   static const String audit = '/audit';
   static const String settings = '/settings';
+  static const String helpSupport = '/settings/help';
 }
 
 /// Test-only override hook for isolated widget tests; always `false` in production.
@@ -94,8 +98,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (bypassGuard) return null;
       final loggedIn = authService.isAuthenticated;
       final onAuthRoute = isAuthPath(state.uri.path);
+      final isOnboarding = state.uri.path == AppRoutes.onboarding;
 
-      if (!loggedIn && !onAuthRoute) {
+      if (!loggedIn && !onAuthRoute && !isOnboarding) {
         if (isAuthCallbackUri(state.uri)) {
           return Uri(
             path: authCallbackRoutePath,
@@ -112,8 +117,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: <RouteBase>[
-      // === Authentication (unwrapped full-screen flows) ===
+      // === Authentication & Onboarding (unwrapped full-screen flows) ===
       ...authRoutes,
+      GoRoute(
+        path: AppRoutes.onboarding,
+        name: 'onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
 
       // === Unified Adaptive Shell wrapping all 18 authenticated modules ===
       ShellRoute(
@@ -248,6 +258,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 name: 'settings-profile',
                 parentNavigatorKey: rootNavigatorKey,
                 builder: (context, state) => const ProfileScreen(),
+              ),
+              GoRoute(
+                path: 'help',
+                name: 'settings-help',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) => const HelpSupportScreen(),
               ),
             ],
           ),

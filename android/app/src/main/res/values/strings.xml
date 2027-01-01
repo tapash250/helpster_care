@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_new_patient_short">New Patient</string>
+    <string name="shortcut_new_patient_long">Register New Patient</string>
+    <string name="shortcut_ai_copilot_short">AI Copilot</string>
+    <string name="shortcut_ai_copilot_long">Open Helpster AI Copilot</string>
+    <string name="shortcut_hospitals_short">Hospitals</string>
+    <string name="shortcut_hospitals_long">Hospitals &amp; Bed Map</string>
+    <string name="shortcut_staff_chat_short">Staff Chat</string>
+    <string name="shortcut_staff_chat_long">Open Hospital Staff Chat</string>
+</resources>

@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:helpster_care/core/services/app_error_formatter.dart';
 
-/// Renders one of the [AsyncValue] states (loading, data, error) with PHI-safe
-/// error sanitization and semantic theme colors (AGENTS.md §26).
+import 'skeleton_loader.dart';
+
+/// Renders one of the [AsyncValue] states (loading, data, error) with skeleton
+/// placeholders, PHI-safe error sanitization, and semantic theme colors.
 class AsyncValueWidget<T> extends StatelessWidget {
   const AsyncValueWidget({
     super.key,
@@ -26,8 +28,7 @@ class AsyncValueWidget<T> extends StatelessWidget {
     final theme = Theme.of(context);
     return value.when(
       data: data,
-      loading: () =>
-          loading ?? const Center(child: CircularProgressIndicator()),
+      loading: () => loading ?? const SkeletonCardList(),
       error: (err, stack) {
         if (error != null) return error!(err, stack);
         final safeMessage = AppErrorFormatter.toUserMessage(err);

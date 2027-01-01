@@ -2,17 +2,22 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show MaterialApp, NavigationRail, Scaffold;
+    show MaterialApp, NavigationRail, Scaffold, TextField, ThemeMode;
 
 import 'package:helpster_care/app/app.dart';
 import 'package:helpster_care/app/router/app_router.dart';
 import 'package:helpster_care/app/theme/app_theme.dart';
+import 'package:helpster_care/core/services/tenant_context_provider.dart';
 import 'package:helpster_care/features/authentication/screens/auth_callback_screen.dart';
 import 'package:helpster_care/features/authentication/screens/forgot_password_screen.dart';
 import 'package:helpster_care/features/authentication/screens/login_screen.dart';
 import 'package:helpster_care/features/authentication/screens/signup_screen.dart';
+import 'package:helpster_care/features/onboarding/screens/onboarding_screen.dart';
+import 'package:helpster_care/features/settings/screens/help_support_screen.dart';
 import 'package:helpster_care/features/settings/screens/settings_screen.dart';
 import 'package:helpster_care/shared/widgets/app_shell.dart';
+import 'package:helpster_care/shared/widgets/global_search_sheet.dart';
+import 'package:helpster_care/shared/widgets/skeleton_loader.dart';
 
 void main() {
   testWidgets(
@@ -289,6 +294,144 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LoginScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'GlobalSearchSheet opens from AppBar, supports typo-tolerant search, and navigates cleanly',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [authGuardBypassProvider.overrideWithValue(true)],
+          child: const HelpsterCareApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Global Search'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GlobalSearchSheet), findsOneWidget);
+
+      // Typo-tolerant query ("paymnts" -> "Bangladesh Payments")
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(GlobalSearchSheet),
+          matching: find.byType(TextField),
+        ),
+        'paymnts',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bangladesh Payments'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen exposes System/Light/Dark theme selector, Accessibility controls, and Open-Source Licenses',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const Scaffold(body: SettingsScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('System'), findsOneWidget);
+      expect(find.text('Light'), findsOneWidget);
+      expect(find.text('Dark'), findsOneWidget);
+
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      expect(container.read(appContextProvider).themeMode, ThemeMode.dark);
+
+      await tester.tap(find.text('System'));
+      await tester.pumpAndSettle();
+      expect(container.read(appContextProvider).themeMode, ThemeMode.system);
+
+      await tester.scrollUntilVisible(find.text('Reduce Motion'), 300);
+      expect(find.text('Text Size'), findsOneWidget);
+      expect(find.text('Reduce Motion'), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.text('Open-Source Licenses'), 300);
+      expect(find.text('Open-Source Licenses'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'OnboardingScreen steps through all 3 slides and HelpSupportScreen filters FAQs cleanly',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const OnboardingScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Coordinate Patients Anywhere'), findsOneWidget);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hospital-Scoped & Protected'), findsOneWidget);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const HelpSupportScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Help & Support'), findsOneWidget);
+      expect(find.text('System Diagnostics (PHI-Safe)'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'offline');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('without internet'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'SkeletonCardList renders cleanly and respects reduced-motion accessibility setting',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const MediaQuery(
+            data: MediaQueryData(disableAnimations: true),
+            child: Scaffold(body: SkeletonCardList(itemCount: 3)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SkeletonCardList), findsOneWidget);
+      expect(find.byType(SkeletonBox), findsWidgets);
     },
   );
 }

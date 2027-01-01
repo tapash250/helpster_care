@@ -28,7 +28,11 @@ class _HelpsterCareAppState extends ConsumerState<HelpsterCareApp> {
   @override
   void initState() {
     super.initState();
-    Future<void>.microtask(_hydrateCurrentSession);
+    Future<void>.microtask(() async {
+      if (!mounted) return;
+      await ref.read(appContextProvider.notifier).hydratePreferences();
+      await _hydrateCurrentSession();
+    });
   }
 
   Future<void> _hydrateCurrentSession() async {
@@ -79,6 +83,22 @@ class _HelpsterCareAppState extends ConsumerState<HelpsterCareApp> {
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        final effectiveDisableAnimations =
+            media.disableAnimations || appCtx.reducedMotion;
+        final effectiveScaler = appCtx.textScaleFactor != null
+            ? TextScaler.linear(appCtx.textScaleFactor!)
+            : media.textScaler;
+
+        return MediaQuery(
+          data: media.copyWith(
+            disableAnimations: effectiveDisableAnimations,
+            textScaler: effectiveScaler,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       routerConfig: router,
     );
   }

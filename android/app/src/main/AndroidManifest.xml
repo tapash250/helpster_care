@@ -61,6 +61,18 @@
                     android:scheme="io.helpstercare.app"
                     android:host="login-callback" />
             </intent-filter>
+            <!-- Deep link handler for native Android Launcher App Shortcuts -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="io.helpstercare.app"
+                    android:host="open" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <meta-data
