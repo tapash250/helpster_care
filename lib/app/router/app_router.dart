@@ -74,7 +74,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   bool isAuthPath(String path) =>
       path == loginRoutePath ||
       path == signUpRoutePath ||
-      path == forgotPasswordRoutePath;
+      path == forgotPasswordRoutePath ||
+      path == authCallbackRoutePath;
+
+  bool isAuthCallbackUri(Uri uri) =>
+      uri.path == authCallbackRoutePath ||
+      uri.host == 'login-callback' ||
+      uri.queryParameters.containsKey('code') ||
+      uri.queryParameters.containsKey('token_hash') ||
+      uri.queryParameters.containsKey('error_description');
 
   return GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -88,6 +96,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final onAuthRoute = isAuthPath(state.uri.path);
 
       if (!loggedIn && !onAuthRoute) {
+        if (isAuthCallbackUri(state.uri)) {
+          return Uri(
+            path: authCallbackRoutePath,
+            queryParameters: state.uri.queryParameters.isEmpty
+                ? null
+                : state.uri.queryParameters,
+          ).toString();
+        }
         return loginRoutePath;
       }
       if (loggedIn && onAuthRoute) {

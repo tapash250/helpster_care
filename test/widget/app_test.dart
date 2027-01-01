@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart'
 import 'package:helpster_care/app/app.dart';
 import 'package:helpster_care/app/router/app_router.dart';
 import 'package:helpster_care/app/theme/app_theme.dart';
+import 'package:helpster_care/features/authentication/screens/auth_callback_screen.dart';
 import 'package:helpster_care/features/authentication/screens/forgot_password_screen.dart';
 import 'package:helpster_care/features/authentication/screens/login_screen.dart';
 import 'package:helpster_care/features/authentication/screens/signup_screen.dart';
@@ -246,6 +247,48 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Care Coordination Hub'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'AppRouter handles Supabase email-verification deep links without 404 and returns to LoginScreen',
+    (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const HelpsterCareApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Root callback URI with PKCE code redirects cleanly to AuthCallbackScreen.
+      container.read(appRouterProvider).go('/?code=test-pkce-code');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.byType(AuthCallbackScreen), findsOneWidget);
+      expect(find.text('Page Not Found'), findsNothing);
+      expect(find.text('Completing Email Verification'), findsOneWidget);
+
+      // Callback URI carrying an expired-link error shows the error and Sign In CTA.
+      container.read(appRouterProvider).go(
+            '/login-callback?error_description=Email+link+is+invalid+or+has+expired',
+          );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Verification Link Issue'), findsOneWidget);
+      expect(
+        find.text('Email link is invalid or has expired'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Continue to Sign In'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginScreen), findsOneWidget);
     },
   );
 }

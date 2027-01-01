@@ -90,17 +90,40 @@ class AuthService {
        _secureStorage = secureStorage ?? const FlutterSecureStorage(),
        _localAuth = localAuth ?? LocalAuthentication();
 
+  /// Custom URL scheme registered in `AndroidManifest.xml` for Supabase Auth
+  /// callbacks (email confirmation, password recovery, and OAuth redirects).
+  static const String mobileAuthCallbackUrl =
+      'io.helpstercare.app://login-callback';
+
   final SupabaseService _supabase;
   final FlutterSecureStorage _secureStorage;
   final LocalAuthentication _localAuth;
 
   final StreamController<AuthState> _manualEvents =
       StreamController<AuthState>.broadcast();
+  StreamSubscription<dynamic>? _supabaseAuthSub;
+
+  /// Native mobile deep-link redirect target (`null` on Web so browser origin is used).
+  String? get _authRedirectUrl => kIsWeb ? null : mobileAuthCallbackUrl;
 
   bool get isBackendReady => _supabase.isInitialized;
 
   GoTrueClient? get _authOrNull =>
       _supabase.isInitialized ? _supabase.auth : null;
+
+  void _ensureSupabaseAuthListener() {
+    if (_supabaseAuthSub != null) return;
+    final auth = _authOrNull;
+    if (auth == null) return;
+    _supabaseAuthSub = auth.onAuthStateChange.listen((event) {
+      final user = event.session?.user;
+      if (user != null) {
+        _manualEvents.add(AuthState.authenticated(user));
+      } else {
+        _manualEvents.add(const AuthState.unauthenticated());
+      }
+    });
+  }
 
   /// Whether a valid, non-expired authenticated user session currently exists.
   bool get isAuthenticated => currentUser != null && currentSession != null;
@@ -109,7 +132,6 @@ class AuthService {
   /// Safe to listen to even when offline / uninitialized.
   Stream<AuthState> get authStateChanges {
     final controller = StreamController<AuthState>.broadcast();
-    StreamSubscription<dynamic>? supaSub;
     StreamSubscription<AuthState>? manualSub;
 
     void emitCurrent() {
@@ -123,23 +145,12 @@ class AuthService {
     }
 
     controller.onListen = () {
+      _ensureSupabaseAuthListener();
       emitCurrent();
-      final auth = _authOrNull;
-      if (auth != null) {
-        supaSub = auth.onAuthStateChange.listen((event) {
-          final user = event.session?.user;
-          if (user != null) {
-            controller.add(AuthState.authenticated(user));
-          } else {
-            controller.add(const AuthState.unauthenticated());
-          }
-        });
-      }
       manualSub = _manualEvents.stream.listen(controller.add);
     };
 
     controller.onCancel = () async {
-      await supaSub?.cancel();
       await manualSub?.cancel();
     };
 
@@ -169,6 +180,7 @@ class AuthService {
         'Unable to connect to authentication server. Please check your internet connection and try again.',
       );
     }
+    _ensureSupabaseAuthListener();
     return auth;
   }
 
@@ -199,6 +211,7 @@ class AuthService {
       email: email.trim(),
       password: password,
       data: data,
+      emailRedirectTo: _authRedirectUrl,
     );
     if (response.session != null && response.user != null) {
       _manualEvents.add(AuthState.authenticated(response.user!));
@@ -209,7 +222,11 @@ class AuthService {
   /// Resends the signup confirmation email when email verification is pending.
   Future<void> resendConfirmationEmail(String email) async {
     final auth = await _requireAuthClient();
-    await auth.resend(type: OtpType.signup, email: email.trim());
+    await auth.resend(
+      type: OtpType.signup,
+      email: email.trim(),
+      emailRedirectTo: _authRedirectUrl,
+    );
   }
 
   /// Sign out the current device session and wipe local secure cache.
@@ -239,7 +256,10 @@ class AuthService {
   /// Send password reset email.
   Future<void> resetPassword(String email) async {
     final auth = await _requireAuthClient();
-    await auth.resetPasswordForEmail(email.trim());
+    await auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: _authRedirectUrl,
+    );
   }
 
   /// Update user profile attributes.
